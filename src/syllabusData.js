@@ -8,313 +8,292 @@ export const EXAMS = [
   { id: "JEE_ADVANCED", name: "JEE Advanced" },
 ];
 
-export const YEARS = [
-  { id: "1st Year", name: "1st Year" },
-  { id: "2nd Year", name: "2nd Year" },
-];
-
 export const SUBJECTS = [
   { id: "Mathematics", name: "Mathematics" },
 ];
 
-// Common Mathematics chapter hierarchy.
-// Topics and subtopics can be expanded as per the latest official syllabus.
+const makeChapter = (chapter, topics) => ({
+  chapter,
+  topics: topics.map(([topic, subtopics]) => ({
+    topic,
+    subtopics,
+  })),
+});
 
-const firstYear = [
-  {
-    chapter: "Functions",
-    topics: [
-      { topic: "Types of Functions", subtopics: ["One-One Functions", "Many-One Functions", "Onto Functions", "Into Functions"] },
-      { topic: "Composition of Functions", subtopics: ["Composite Functions", "Properties of Composition"] },
-      { topic: "Inverse Functions", subtopics: ["Inverse of a Function", "Existence of Inverse"] },
-    ],
-  },
-  {
-    chapter: "Mathematical Induction",
-    topics: [
-      { topic: "Principle of Mathematical Induction", subtopics: ["Basic Principle", "Verification of Identities", "Divisibility Problems"] },
-    ],
-  },
-  {
-    chapter: "Matrices",
-    topics: [
-      { topic: "Types of Matrices", subtopics: ["Row Matrix", "Column Matrix", "Square Matrix", "Diagonal Matrix", "Scalar Matrix", "Identity Matrix", "Zero Matrix"] },
-      { topic: "Matrix Operations", subtopics: ["Addition", "Subtraction", "Scalar Multiplication", "Matrix Multiplication"] },
-      { topic: "Transpose", subtopics: ["Transpose of a Matrix", "Properties of Transpose"] },
-      { topic: "Determinants", subtopics: ["Evaluation", "Properties", "Minors and Cofactors"] },
-      { topic: "Inverse of a Matrix", subtopics: ["Adjoint", "Inverse by Adjoint Method", "Solving Linear Equations"] },
-    ],
-  },
-  {
-    chapter: "Addition of Vectors",
-    topics: [
-      { topic: "Vectors", subtopics: ["Scalar and Vector Quantities", "Position Vector", "Magnitude", "Direction"] },
-      { topic: "Vector Addition", subtopics: ["Triangle Law", "Parallelogram Law", "Polygon Law"] },
-      { topic: "Resolution of Vectors", subtopics: ["Components", "Unit Vectors"] },
-    ],
-  },
-  {
-    chapter: "Product of Vectors",
-    topics: [
-      { topic: "Scalar Product", subtopics: ["Dot Product", "Properties", "Angle Between Vectors"] },
-      { topic: "Vector Product", subtopics: ["Cross Product", "Properties", "Area of Triangle", "Area of Parallelogram"] },
-    ],
-  },
-  {
-    chapter: "Trigonometric Ratios",
-    topics: [
-      { topic: "Trigonometric Functions", subtopics: ["Sine", "Cosine", "Tangent", "Cotangent", "Secant", "Cosecant"] },
-      { topic: "Trigonometric Identities", subtopics: ["Basic Identities", "Allied Angles", "Compound Angles"] },
-      { topic: "Transformations", subtopics: ["Sum to Product", "Product to Sum"] },
-    ],
-  },
-  {
-    chapter: "Trigonometric Equations",
-    topics: [
-      { topic: "General Solutions", subtopics: ["Sine Equations", "Cosine Equations", "Tangent Equations"] },
-      { topic: "Multiple and Submultiple Angles", subtopics: ["Double Angles", "Triple Angles", "Half Angles"] },
-    ],
-  },
-  {
-    chapter: "Inverse Trigonometric Functions",
-    topics: [
-      { topic: "Inverse Functions", subtopics: ["Principal Values", "Domain and Range"] },
-      { topic: "Properties", subtopics: ["Standard Identities", "Simplification"] },
-    ],
-  },
-  {
-    chapter: "Hyperbolic Functions",
-    topics: [
-      { topic: "Hyperbolic Ratios", subtopics: ["Sinh", "Cosh", "Tanh", "Sech", "Cosech", "Coth"] },
-      { topic: "Identities", subtopics: ["Basic Identities", "Properties"] },
-    ],
-  },
-  {
-    chapter: "Properties of Triangles",
-    topics: [
-      { topic: "Sine Rule", subtopics: ["Extended Sine Rule", "Applications"] },
-      { topic: "Cosine Rule", subtopics: ["Cosine Formula", "Applications"] },
-      { topic: "Area and Inradius", subtopics: ["Area Formulae", "Circumradius", "Inradius"] },
-    ],
-  },
-  {
-    chapter: "Locus",
-    topics: [
-      { topic: "Locus of a Point", subtopics: ["Basic Concepts", "Cartesian Equation"] },
-    ],
-  },
-  {
-    chapter: "Transformation of Axes",
-    topics: [
-      { topic: "Translation of Axes", subtopics: ["Shifting of Origin", "New Coordinates"] },
-      { topic: "Rotation of Axes", subtopics: ["Rotation Formulae", "Elimination of XY Term"] },
-    ],
-  },
-  {
-    chapter: "Straight Lines",
-    topics: [
-      { topic: "Forms of Straight Lines", subtopics: ["Slope Form", "Point-Slope Form", "Two-Point Form", "Intercept Form", "Normal Form"] },
-      { topic: "Angle Between Lines", subtopics: ["Parallel Lines", "Perpendicular Lines"] },
-      { topic: "Distance", subtopics: ["Point to Line", "Distance Between Parallel Lines"] },
-    ],
-  },
-  {
-    chapter: "Pair of Straight Lines",
-    topics: [
-      { topic: "Combined Equation", subtopics: ["Homogeneous Equations", "Pair of Lines Through Origin"] },
-      { topic: "Angle Between Pair of Lines", subtopics: ["Real and Distinct Lines", "Coincident Lines", "Perpendicular Lines"] },
-    ],
-  },
-  {
-    chapter: "Three Dimensional Coordinates",
-    topics: [
-      { topic: "Coordinates in 3D", subtopics: ["Distance Formula", "Section Formula", "Direction Cosines"] },
-      { topic: "Direction Ratios", subtopics: ["Direction Ratios", "Relation Between Direction Cosines"] },
-    ],
-  },
-  {
-    chapter: "Limits and Continuity",
-    topics: [
-      { topic: "Limits", subtopics: ["Algebraic Limits", "Trigonometric Limits", "Standard Limits", "Limits at Infinity"] },
-      { topic: "Continuity", subtopics: ["Continuity at a Point", "Types of Discontinuity"] },
-    ],
-  },
-  {
-    chapter: "Differentiation",
-    topics: [
-      { topic: "Basic Differentiation", subtopics: ["First Principle", "Power Rule", "Constant Rule"] },
-      { topic: "Rules of Differentiation", subtopics: ["Product Rule", "Quotient Rule", "Chain Rule"] },
-      { topic: "Derivatives of Functions", subtopics: ["Trigonometric", "Exponential", "Logarithmic", "Inverse Trigonometric"] },
-    ],
-  },
-  {
-    chapter: "Applications of Derivatives",
-    topics: [
-      { topic: "Tangents and Normals", subtopics: ["Equation of Tangent", "Equation of Normal"] },
-      { topic: "Increasing and Decreasing Functions", subtopics: ["Monotonicity", "Intervals"] },
-      { topic: "Maxima and Minima", subtopics: ["Local Maximum", "Local Minimum", "Optimization"] },
-    ],
-  },
+const intermediate = [
+  makeChapter("Functions", [
+    ["Types of Functions", ["One-One", "Many-One", "Onto", "Into", "Bijective"]],
+    ["Composition of Functions", ["Composite Functions", "Properties of Composition"]],
+    ["Inverse Functions", ["Inverse of a Function", "Existence of Inverse"]],
+  ]),
+  makeChapter("Mathematical Induction", [
+    ["Principle of Mathematical Induction", ["Basic Principle", "Verification of Identities", "Divisibility Problems"]],
+  ]),
+  makeChapter("Matrices", [
+    ["Types of Matrices", ["Row", "Column", "Square", "Diagonal", "Scalar", "Identity", "Zero Matrix"]],
+    ["Matrix Operations", ["Addition", "Subtraction", "Scalar Multiplication", "Matrix Multiplication"]],
+    ["Transpose", ["Transpose of a Matrix", "Properties of Transpose"]],
+    ["Determinants", ["Evaluation", "Properties", "Minors", "Cofactors"]],
+    ["Inverse of a Matrix", ["Adjoint", "Inverse by Adjoint Method", "Solving Linear Equations"]],
+  ]),
+  makeChapter("Addition of Vectors", [
+    ["Vectors", ["Scalar and Vector Quantities", "Position Vector", "Magnitude", "Direction"]],
+    ["Vector Addition", ["Triangle Law", "Parallelogram Law", "Polygon Law"]],
+    ["Resolution of Vectors", ["Components", "Unit Vectors"]],
+  ]),
+  makeChapter("Product of Vectors", [
+    ["Scalar Product", ["Dot Product", "Properties", "Angle Between Vectors"]],
+    ["Vector Product", ["Cross Product", "Properties", "Area of Triangle", "Area of Parallelogram"]],
+  ]),
+  makeChapter("Complex Numbers", [
+    ["Algebra of Complex Numbers", ["Real Part", "Imaginary Part", "Conjugate", "Modulus", "Argument"]],
+    ["Geometrical Representation", ["Argand Plane", "Polar Form"]],
+    ["De Moivre's Theorem", ["Statement", "Applications", "Roots of Complex Numbers"]],
+  ]),
+  makeChapter("Quadratic Expressions", [
+    ["Quadratic Equations", ["Roots", "Nature of Roots", "Relation Between Roots and Coefficients"]],
+    ["Quadratic Expressions", ["Maximum", "Minimum", "Sign of Quadratic Expression"]],
+  ]),
+  makeChapter("Theory of Equations", [
+    ["Polynomial Equations", ["Roots", "Relations Between Roots and Coefficients"]],
+    ["Transformation of Equations", ["Reciprocal Equations", "Formation of Equations"]],
+  ]),
+  makeChapter("Permutations and Combinations", [
+    ["Permutations", ["Factorial Notation", "Linear Arrangements", "Circular Permutations"]],
+    ["Combinations", ["Selection", "Properties", "Identities"]],
+  ]),
+  makeChapter("Binomial Theorem", [
+    ["Binomial Expansion", ["Positive Integral Index", "General Term", "Middle Term"]],
+    ["Applications", ["Greatest Term", "Independent Term"]],
+  ]),
+  makeChapter("Partial Fractions", [
+    ["Types of Partial Fractions", ["Distinct Linear Factors", "Repeated Linear Factors", "Irreducible Quadratic Factors"]],
+  ]),
+  makeChapter("Sequences and Series", [
+    ["Sequences", ["Arithmetic Progression", "Geometric Progression", "Harmonic Progression"]],
+    ["Series", ["Sum of AP", "Sum of GP", "Special Series"]],
+  ]),
+  makeChapter("Trigonometric Ratios", [
+    ["Trigonometric Functions", ["Sine", "Cosine", "Tangent", "Cotangent", "Secant", "Cosecant"]],
+    ["Trigonometric Identities", ["Basic Identities", "Allied Angles", "Compound Angles"]],
+    ["Transformations", ["Sum to Product", "Product to Sum"]],
+  ]),
+  makeChapter("Trigonometric Equations", [
+    ["General Solutions", ["Sine Equations", "Cosine Equations", "Tangent Equations"]],
+    ["Multiple and Submultiple Angles", ["Double Angles", "Triple Angles", "Half Angles"]],
+  ]),
+  makeChapter("Inverse Trigonometric Functions", [
+    ["Inverse Functions", ["Principal Values", "Domain", "Range"]],
+    ["Properties", ["Standard Identities", "Simplification"]],
+  ]),
+  makeChapter("Hyperbolic Functions", [
+    ["Hyperbolic Ratios", ["Sinh", "Cosh", "Tanh", "Sech", "Cosech", "Coth"]],
+    ["Identities", ["Basic Identities", "Properties"]],
+  ]),
+  makeChapter("Properties of Triangles", [
+    ["Sine Rule", ["Extended Sine Rule", "Applications"]],
+    ["Cosine Rule", ["Cosine Formula", "Applications"]],
+    ["Area and Radii", ["Area Formulae", "Circumradius", "Inradius"]],
+  ]),
+  makeChapter("Locus", [
+    ["Locus of a Point", ["Basic Concepts", "Cartesian Equation"]],
+  ]),
+  makeChapter("Transformation of Axes", [
+    ["Translation of Axes", ["Shifting of Origin", "New Coordinates"]],
+    ["Rotation of Axes", ["Rotation Formulae", "Elimination of XY Term"]],
+  ]),
+  makeChapter("Straight Lines", [
+    ["Forms of Straight Lines", ["Slope Form", "Point-Slope Form", "Two-Point Form", "Intercept Form", "Normal Form"]],
+    ["Angle Between Lines", ["Parallel Lines", "Perpendicular Lines"]],
+    ["Distance", ["Point to Line", "Distance Between Parallel Lines"]],
+  ]),
+  makeChapter("Pair of Straight Lines", [
+    ["Combined Equation", ["Homogeneous Equations", "Pair of Lines Through Origin"]],
+    ["Angle Between Pair of Lines", ["Real and Distinct", "Coincident", "Perpendicular"]],
+  ]),
+  makeChapter("Three Dimensional Geometry", [
+    ["Coordinates in 3D", ["Distance Formula", "Section Formula"]],
+    ["Direction Ratios and Cosines", ["Direction Ratios", "Direction Cosines", "Relations"]],
+    ["Lines and Planes", ["Equation of a Line", "Equation of a Plane"]],
+  ]),
+  makeChapter("Limits and Continuity", [
+    ["Limits", ["Algebraic Limits", "Trigonometric Limits", "Standard Limits", "Limits at Infinity"]],
+    ["Continuity", ["Continuity at a Point", "Types of Discontinuity"]],
+  ]),
+  makeChapter("Differentiation", [
+    ["Basic Differentiation", ["First Principle", "Power Rule", "Constant Rule"]],
+    ["Rules of Differentiation", ["Product Rule", "Quotient Rule", "Chain Rule"]],
+    ["Derivatives of Functions", ["Trigonometric", "Exponential", "Logarithmic", "Inverse Trigonometric"]],
+  ]),
+  makeChapter("Applications of Derivatives", [
+    ["Tangents and Normals", ["Equation of Tangent", "Equation of Normal"]],
+    ["Increasing and Decreasing Functions", ["Monotonicity", "Intervals"]],
+    ["Maxima and Minima", ["Local Maximum", "Local Minimum", "Optimization"]],
+  ]),
+  makeChapter("Integration", [
+    ["Indefinite Integrals", ["Basic Integrals", "Substitution", "Integration by Parts", "Partial Fractions"]],
+    ["Special Integrals", ["Trigonometric Integrals", "Exponential Integrals", "Logarithmic Integrals"]],
+    ["Definite Integrals", ["Properties", "Symmetry", "Evaluation"]],
+  ]),
+  makeChapter("Differential Equations", [
+    ["Basic Concepts", ["Order", "Degree", "Formation"]],
+    ["First Order Equations", ["Variable Separable", "Homogeneous", "Linear Differential Equations"]],
+  ]),
+  makeChapter("Probability", [
+    ["Basic Probability", ["Sample Space", "Events", "Classical Probability"]],
+    ["Conditional Probability", ["Independent Events", "Multiplication Theorem"]],
+    ["Bayes Theorem", ["Total Probability", "Bayes Formula"]],
+  ]),
+  makeChapter("Statistics", [
+    ["Measures of Dispersion", ["Range", "Mean Deviation", "Variance", "Standard Deviation"]],
+  ]),
+  makeChapter("Circles", [
+    ["Circle", ["Standard Equation", "General Equation", "Centre and Radius"]],
+    ["Tangents", ["Tangent at a Point", "Length of Tangent", "Chord of Contact"]],
+  ]),
+  makeChapter("System of Circles", [
+    ["Family of Circles", ["Coaxial System", "Radical Axis"]],
+    ["Common Chords", ["Common Chord", "Orthogonal Circles"]],
+  ]),
+  makeChapter("Parabola", [
+    ["Standard Parabola", ["Vertex", "Focus", "Directrix", "Latus Rectum"]],
+    ["Tangents and Normals", ["Tangent Equation", "Normal Equation", "Chord of Contact"]],
+  ]),
+  makeChapter("Ellipse", [
+    ["Standard Ellipse", ["Major Axis", "Minor Axis", "Foci", "Eccentricity"]],
+    ["Tangents and Normals", ["Tangent", "Normal", "Director Circle"]],
+  ]),
+  makeChapter("Hyperbola", [
+    ["Standard Hyperbola", ["Foci", "Eccentricity", "Asymptotes"]],
+    ["Tangents and Normals", ["Tangent", "Normal", "Conjugate Hyperbola"]],
+  ]),
 ];
 
-const secondYear = [
-  {
-    chapter: "Complex Numbers",
-    topics: [
-      { topic: "Algebra of Complex Numbers", subtopics: ["Real and Imaginary Parts", "Conjugate", "Modulus", "Argument"] },
-      { topic: "Geometrical Representation", subtopics: ["Argand Plane", "Polar Form"] },
-      { topic: "De Moivre's Theorem", subtopics: ["Statement", "Applications", "Roots of Complex Numbers"] },
-    ],
-  },
-  {
-    chapter: "Quadratic Expressions",
-    topics: [
-      { topic: "Quadratic Equations", subtopics: ["Roots", "Nature of Roots", "Relation Between Roots and Coefficients"] },
-      { topic: "Quadratic Expressions", subtopics: ["Maximum and Minimum", "Sign of Quadratic Expression"] },
-    ],
-  },
-  {
-    chapter: "Theory of Equations",
-    topics: [
-      { topic: "Polynomial Equations", subtopics: ["Roots", "Relations Between Roots and Coefficients"] },
-      { topic: "Transformation of Equations", subtopics: ["Reciprocal Equations", "Formation of Equations"] },
-    ],
-  },
-  {
-    chapter: "Permutations and Combinations",
-    topics: [
-      { topic: "Permutations", subtopics: ["Factorial Notation", "Linear Arrangements", "Circular Permutations"] },
-      { topic: "Combinations", subtopics: ["Selection", "Properties", "Identities"] },
-    ],
-  },
-  {
-    chapter: "Binomial Theorem",
-    topics: [
-      { topic: "Binomial Expansion", subtopics: ["Positive Integral Index", "General Term", "Middle Term"] },
-      { topic: "Applications", subtopics: ["Greatest Term", "Independent Term"] },
-    ],
-  },
-  {
-    chapter: "Partial Fractions",
-    topics: [
-      { topic: "Types of Partial Fractions", subtopics: ["Distinct Linear Factors", "Repeated Linear Factors", "Irreducible Quadratic Factors"] },
-    ],
-  },
-  {
-    chapter: "Measures of Dispersion",
-    topics: [
-      { topic: "Measures", subtopics: ["Range", "Mean Deviation", "Variance", "Standard Deviation"] },
-    ],
-  },
-  {
-    chapter: "Probability",
-    topics: [
-      { topic: "Basic Probability", subtopics: ["Sample Space", "Events", "Classical Probability"] },
-      { topic: "Conditional Probability", subtopics: ["Independent Events", "Multiplication Theorem"] },
-      { topic: "Bayes Theorem", subtopics: ["Total Probability", "Bayes Formula"] },
-    ],
-  },
-  {
-    chapter: "Circles",
-    topics: [
-      { topic: "Circle", subtopics: ["Standard Equation", "General Equation", "Centre and Radius"] },
-      { topic: "Tangents", subtopics: ["Tangent at a Point", "Length of Tangent", "Chord of Contact"] },
-    ],
-  },
-  {
-    chapter: "System of Circles",
-    topics: [
-      { topic: "Family of Circles", subtopics: ["Coaxial System", "Radical Axis"] },
-      { topic: "Common Chords", subtopics: ["Common Chord", "Orthogonal Circles"] },
-    ],
-  },
-  {
-    chapter: "Parabola",
-    topics: [
-      { topic: "Standard Parabola", subtopics: ["Vertex", "Focus", "Directrix", "Latus Rectum"] },
-      { topic: "Tangents and Normals", subtopics: ["Tangent Equation", "Normal Equation", "Chord of Contact"] },
-    ],
-  },
-  {
-    chapter: "Ellipse",
-    topics: [
-      { topic: "Standard Ellipse", subtopics: ["Major Axis", "Minor Axis", "Foci", "Eccentricity"] },
-      { topic: "Tangents and Normals", subtopics: ["Tangent", "Normal", "Director Circle"] },
-    ],
-  },
-  {
-    chapter: "Hyperbola",
-    topics: [
-      { topic: "Standard Hyperbola", subtopics: ["Foci", "Eccentricity", "Asymptotes"] },
-      { topic: "Tangents and Normals", subtopics: ["Tangent", "Normal", "Conjugate Hyperbola"] },
-    ],
-  },
-  {
-    chapter: "Integration",
-    topics: [
-      { topic: "Indefinite Integrals", subtopics: ["Basic Integrals", "Substitution", "Integration by Parts", "Partial Fractions"] },
-      { topic: "Special Integrals", subtopics: ["Trigonometric Integrals", "Exponential Integrals", "Logarithmic Integrals"] },
-    ],
-  },
-  {
-    chapter: "Definite Integrals",
-    topics: [
-      { topic: "Properties of Definite Integrals", subtopics: ["Basic Properties", "Symmetry Properties"] },
-      { topic: "Evaluation", subtopics: ["Using Substitution", "Using Properties"] },
-    ],
-  },
-  {
-    chapter: "Differential Equations",
-    topics: [
-      { topic: "Basic Concepts", subtopics: ["Order", "Degree", "Formation"] },
-      { topic: "First Order Equations", subtopics: ["Variable Separable", "Homogeneous", "Linear Differential Equations"] },
-    ],
-  },
+const jeeMain = [
+  makeChapter("Sets, Relations and Functions", [
+    ["Sets", ["Types of Sets", "Operations on Sets", "Venn Diagrams"]],
+    ["Relations", ["Types of Relations", "Equivalence Relations"]],
+    ["Functions", ["Types of Functions", "Composition", "Inverse"]],
+  ]),
+  makeChapter("Complex Numbers and Quadratic Equations", [
+    ["Complex Numbers", ["Algebra", "Modulus", "Argument", "Conjugate", "Argand Plane"]],
+    ["Quadratic Equations", ["Roots", "Nature of Roots", "Discriminant"]],
+  ]),
+  makeChapter("Matrices and Determinants", [
+    ["Matrices", ["Types", "Operations", "Transpose", "Inverse"]],
+    ["Determinants", ["Evaluation", "Properties", "Minors", "Cofactors"]],
+  ]),
+  makeChapter("Permutations and Combinations", [
+    ["Permutations", ["Linear Arrangements", "Circular Arrangements"]],
+    ["Combinations", ["Selection", "Properties"]],
+  ]),
+  makeChapter("Binomial Theorem", [
+    ["Expansion", ["General Term", "Middle Term", "Properties"]],
+  ]),
+  makeChapter("Sequence and Series", [
+    ["Progressions", ["AP", "GP", "HP"]],
+    ["Series", ["Sum of AP", "Sum of GP", "Special Series"]],
+  ]),
+  makeChapter("Trigonometry", [
+    ["Trigonometric Functions", ["Identities", "Equations", "Inverse Trigonometric Functions"]],
+  ]),
+  makeChapter("Coordinate Geometry", [
+    ["Straight Lines", ["Slope", "Forms of Line", "Angle", "Distance"]],
+    ["Circles", ["Equation", "Tangents", "Chord"]],
+    ["Conic Sections", ["Parabola", "Ellipse", "Hyperbola"]],
+  ]),
+  makeChapter("Three Dimensional Geometry", [
+    ["3D Coordinates", ["Distance", "Section Formula"]],
+    ["Lines and Planes", ["Direction Ratios", "Direction Cosines"]],
+  ]),
+  makeChapter("Vector Algebra", [
+    ["Vector Operations", ["Addition", "Dot Product", "Cross Product"]],
+  ]),
+  makeChapter("Limit, Continuity and Differentiability", [
+    ["Limits", ["Standard Limits", "Algebraic Limits", "Trigonometric Limits"]],
+    ["Continuity", ["Continuity at a Point"]],
+    ["Differentiability", ["First Principle", "Rules of Differentiation"]],
+  ]),
+  makeChapter("Integral Calculus", [
+    ["Indefinite Integration", ["Substitution", "By Parts", "Partial Fractions"]],
+    ["Definite Integration", ["Properties", "Evaluation"]],
+    ["Area Under Curves", ["Area Bounded by Curves"]],
+  ]),
+  makeChapter("Differential Equations", [
+    ["Differential Equations", ["Order", "Degree", "Formation", "Solutions"]],
+  ]),
+  makeChapter("Statistics and Probability", [
+    ["Statistics", ["Mean", "Variance", "Standard Deviation"]],
+    ["Probability", ["Conditional Probability", "Bayes Theorem", "Events"]],
+  ]),
 ];
 
-// Each exam points to its applicable year-wise syllabus.
-// EAPCET and JEE use the combined two-year Mathematics syllabus.
+const jeeAdvanced = [
+  makeChapter("Sets, Relations and Functions", [
+    ["Sets", ["Set Operations", "Power Set", "Venn Diagrams"]],
+    ["Relations and Functions", ["Equivalence Relations", "One-One", "Onto", "Inverse"]],
+  ]),
+  makeChapter("Algebra", [
+    ["Complex Numbers", ["Modulus", "Argument", "De Moivre's Theorem", "Roots"]],
+    ["Quadratic Equations", ["Roots", "Nature of Roots"]],
+    ["Sequences and Series", ["AP", "GP", "HP", "Special Series"]],
+    ["Binomial Theorem", ["General Term", "Middle Term"]],
+    ["Permutations and Combinations", ["Arrangements", "Selections"]],
+  ]),
+  makeChapter("Matrices", [
+    ["Matrices and Determinants", ["Operations", "Inverse", "Properties", "Linear Equations"]],
+  ]),
+  makeChapter("Probability and Statistics", [
+    ["Probability", ["Conditional Probability", "Bayes Theorem", "Random Variables"]],
+    ["Statistics", ["Mean", "Variance", "Standard Deviation"]],
+  ]),
+  makeChapter("Trigonometry", [
+    ["Trigonometric Functions", ["Identities", "Equations", "Inverse Functions"]],
+  ]),
+  makeChapter("Analytical Geometry", [
+    ["Straight Lines", ["Slope", "Distance", "Angle"]],
+    ["Circles", ["Equation", "Tangents", "Chord"]],
+    ["Conic Sections", ["Parabola", "Ellipse", "Hyperbola"]],
+    ["Three Dimensional Geometry", ["Lines", "Planes", "Distance"]],
+  ]),
+  makeChapter("Differential Calculus", [
+    ["Limits and Continuity", ["Limits", "Continuity", "Differentiability"]],
+    ["Differentiation", ["Rules", "Implicit Differentiation"]],
+    ["Applications", ["Tangents", "Normals", "Monotonicity", "Maxima and Minima"]],
+  ]),
+  makeChapter("Integral Calculus", [
+    ["Indefinite Integrals", ["Substitution", "By Parts", "Partial Fractions"]],
+    ["Definite Integrals", ["Properties", "Evaluation"]],
+    ["Differential Equations", ["Formation", "Solutions"]],
+  ]),
+  makeChapter("Vectors", [
+    ["Vector Algebra", ["Addition", "Dot Product", "Cross Product", "Scalar Triple Product"]],
+  ]),
+];
+
 export const SYLLABUS = {
-  TG_IPE: {
-    "1st Year": firstYear,
-    "2nd Year": secondYear,
-  },
-  AP_IPE: {
-    "1st Year": firstYear,
-    "2nd Year": secondYear,
-  },
-  TG_EAPCET: {
-    "1st Year": firstYear,
-    "2nd Year": secondYear,
-  },
-  AP_EAPCET: {
-    "1st Year": firstYear,
-    "2nd Year": secondYear,
-  },
-  JEE_MAIN: {
-    "1st Year": firstYear,
-    "2nd Year": secondYear,
-  },
-  JEE_ADVANCED: {
-    "1st Year": firstYear,
-    "2nd Year": secondYear,
-  },
+  TG_IPE: intermediate,
+  AP_IPE: intermediate,
+  TG_EAPCET: intermediate,
+  AP_EAPCET: intermediate,
+  JEE_MAIN: jeeMain,
+  JEE_ADVANCED: jeeAdvanced,
 };
 
-export function getChapters(exam, year) {
-  return SYLLABUS[exam]?.[year] || [];
+export function getChapters(exam) {
+  return SYLLABUS[exam] || [];
 }
 
-export function getTopics(exam, year, chapterName) {
-  const chapter = getChapters(exam, year).find(
-    (item) => item.chapter === chapterName
+export function getTopics(exam, chapterName) {
+  const chapter = getChapters(exam).find(
+    item => item.chapter === chapterName
   );
   return chapter?.topics || [];
 }
 
-export function getSubtopics(exam, year, chapterName, topicName) {
-  const topic = getTopics(exam, year, chapterName).find(
-    (item) => item.topic === topicName
+export function getSubtopics(exam, chapterName, topicName) {
+  const topic = getTopics(exam, chapterName).find(
+    item => item.topic === topicName
   );
   return topic?.subtopics || [];
 }
