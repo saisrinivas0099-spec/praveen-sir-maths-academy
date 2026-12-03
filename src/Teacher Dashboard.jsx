@@ -5,7 +5,7 @@ import {
   Library, Video, Users, CalendarDays, BarChart3,
   Settings, Search, Bell, ChevronDown, Plus,
   ArrowUpRight, MoreHorizontal, Menu, X,
-  GraduationCap, Sparkles, Download
+  GraduationCap, Sparkles
 } from "lucide-react";
 
 import Curation from "./Curation.jsx";
@@ -29,32 +29,32 @@ const stats = [
     value: "2,450",
     change: "+12.5%",
     icon: Users,
-    color: "#eaf2ff",
-    ink: "#2864dc"
+    color: "#eaf1ff",
+    ink: "#315ceb"
   },
   {
     title: "Active Courses",
     value: "08",
     change: "+2 this month",
     icon: BookOpen,
-    color: "#e9f9f1",
-    ink: "#16965a"
+    color: "#e8f9f0",
+    ink: "#15945a"
   },
   {
     title: "DPPs Created",
     value: "126",
-    change: "+18 this week",
+    change: "Practice papers",
     icon: FileText,
-    color: "#fff3e7",
-    ink: "#e58a24"
+    color: "#fff5df",
+    ink: "#d18b12"
   },
   {
     title: "Tests Created",
     value: "48",
-    change: "+6 this week",
+    change: "Test papers",
     icon: ClipboardList,
-    color: "#f2edff",
-    ink: "#8055d6"
+    color: "#f3eaff",
+    ink: "#8652ce"
   }
 ];
 
@@ -63,108 +63,119 @@ export default function TeacherDashboard() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
 
-  const goTo = (page) => {
+  function goTo(page) {
     setActive(page);
     setMobileOpen(false);
+  }
+
+  const pageTitle = {
+    Dashboard: "Teacher Dashboard",
+    "DPP Curation": "DPP Curation Studio",
+    "Test Curation": "Test Curation Studio",
+    "My Courses": "My Courses",
+    "Question Bank": "Question Bank",
+    "Live Classes": "Live Classes",
+    Students: "Students",
+    Schedule: "Class Schedule",
+    Performance: "Performance Analytics",
+    Settings: "Settings"
   };
 
   return (
-    <div className="teacher-app">
-
+    <div className="td-app">
       <style>{`
-        * {
-          box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
-        .teacher-app {
+        .td-app {
           min-height: 100vh;
           display: flex;
           background: #f5f7fb;
-          color: #17243c;
+          color: #172554;
           font-family: Inter, Arial, sans-serif;
         }
 
         .td-sidebar {
-          width: 250px;
+          width: 255px;
+          min-width: 255px;
           background: #fff;
-          border-right: 1px solid #e8edf4;
+          border-right: 1px solid #e9edf4;
           padding: 22px 15px;
           display: flex;
           flex-direction: column;
-          flex-shrink: 0;
         }
 
         .td-brand {
           display: flex;
           align-items: center;
           gap: 11px;
-          padding: 4px 9px 27px;
+          padding: 4px 8px 27px;
         }
 
         .td-logo {
-          width: 42px;
-          height: 42px;
-          border-radius: 12px;
+          width: 43px;
+          height: 43px;
           display: grid;
           place-items: center;
-          background: #2455d6;
           color: white;
+          border-radius: 12px;
+          background: linear-gradient(135deg,#172e63,#315ceb);
         }
 
         .td-brand strong {
           display: block;
           font-size: 14px;
-          color: #17243c;
+          font-weight: 850;
         }
 
         .td-brand small {
           display: block;
-          font-size: 10px;
-          color: #8491a5;
+          color: #8c98aa;
+          font-size: 9px;
+          letter-spacing: 1.4px;
           margin-top: 4px;
         }
 
         .td-label {
-          color: #a0aabb;
-          font-size: 10px;
+          font-size: 9px;
+          color: #a0aabd;
           font-weight: 800;
-          letter-spacing: 1.2px;
+          letter-spacing: 1.5px;
           padding: 10px 12px;
         }
 
         .td-nav {
+          width: 100%;
           display: flex;
           align-items: center;
           gap: 12px;
-          width: 100%;
           padding: 12px;
           border: 0;
           border-radius: 9px;
           background: transparent;
-          color: #66748a;
+          color: #64748b;
           text-align: left;
-          font-size: 13px;
-          font-weight: 600;
-          margin: 2px 0;
+          font-size: 12px;
+          font-weight: 650;
           cursor: pointer;
-          transition: .2s;
+          margin: 3px 0;
         }
 
         .td-nav:hover {
-          background: #f4f7fc;
-          color: #2455d6;
+          background: #f3f6ff;
+          color: #315ceb;
         }
 
         .td-nav.active {
-          background: #eaf1ff;
+          background: #edf3ff;
           color: #2455d6;
+          font-weight: 800;
         }
 
         .td-help {
           margin-top: auto;
-          background: #f3f6fc;
+          padding: 17px;
           border-radius: 12px;
-          padding: 15px;
+          background: #f1f5ff;
         }
 
         .td-help strong {
@@ -172,26 +183,27 @@ export default function TeacherDashboard() {
         }
 
         .td-help p {
-          font-size: 11px;
-          line-height: 1.6;
-          color: #7d899b;
+          color: #71809a;
+          font-size: 10px;
+          line-height: 1.7;
         }
 
         .td-help button {
-          background: #2455d6;
-          color: white;
           border: 0;
-          padding: 9px 12px;
+          background: #315ceb;
+          color: white;
           border-radius: 7px;
-          font-size: 11px;
-          font-weight: 700;
+          padding: 9px 12px;
+          font-size: 10px;
+          font-weight: 800;
           cursor: pointer;
         }
 
         .td-main {
           flex: 1;
           min-width: 0;
-          padding: 24px 30px;
+          padding: 25px 30px;
+          overflow: hidden;
         }
 
         .td-top {
@@ -199,81 +211,106 @@ export default function TeacherDashboard() {
           justify-content: space-between;
           align-items: center;
           gap: 15px;
-          margin-bottom: 28px;
+          margin-bottom: 30px;
         }
 
         .td-search {
+          width: 290px;
           display: flex;
           align-items: center;
           gap: 9px;
           background: white;
-          border: 1px solid #e7ebf2;
+          border: 1px solid #e6eaf1;
+          padding: 11px 13px;
           border-radius: 9px;
-          padding: 10px 13px;
-          width: 270px;
-          color: #8793a5;
+          color: #8995a8;
         }
 
         .td-search input {
           border: 0;
           outline: 0;
           width: 100%;
-          font-size: 12px;
+          font-size: 11px;
+          color: #172554;
         }
 
         .td-user {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 11px;
+        }
+
+        .td-notification {
+          border: 1px solid #edf0f5;
+          background: white;
+          color: #64748b;
+          padding: 10px;
+          border-radius: 9px;
+          cursor: pointer;
         }
 
         .td-avatar {
           width: 38px;
           height: 38px;
-          border-radius: 50%;
-          background: #e7edff;
-          color: #2455d6;
           display: grid;
           place-items: center;
+          border-radius: 50%;
+          color: white;
+          background: #315ceb;
           font-weight: 800;
+        }
+
+        .td-user-name strong {
+          font-size: 12px;
+        }
+
+        .td-muted {
+          color: #95a0b0;
+          font-size: 10px;
         }
 
         .td-title {
-          font-size: 24px;
-          font-weight: 800;
-          letter-spacing: -.6px;
           margin: 0;
+          font-size: 25px;
+          font-weight: 850;
+          color: #172554;
         }
 
         .td-sub {
-          color: #8a96a8;
-          font-size: 12px;
+          color: #8996aa;
+          font-size: 11px;
+          line-height: 1.7;
           margin: 7px 0 0;
         }
 
         .td-primary {
-          display: flex;
+          display: inline-flex;
+          justify-content: center;
           align-items: center;
           gap: 8px;
-          background: #2455d6;
-          color: white;
+          padding: 12px 16px;
+          background: #315ceb;
           border: 0;
-          border-radius: 8px;
-          padding: 11px 15px;
-          font-weight: 700;
-          font-size: 12px;
+          color: white;
+          border-radius: 9px;
+          font-size: 11px;
+          font-weight: 800;
           cursor: pointer;
+        }
+
+        .td-primary:hover {
+          background: #244bc5;
         }
 
         .td-stats {
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-columns: repeat(4,minmax(0,1fr));
           gap: 15px;
-          margin: 23px 0;
+          margin: 24px 0;
         }
 
         .td-card {
-          background: #fff;
+          background: white;
           border: 1px solid #e9edf3;
           border-radius: 12px;
           padding: 18px;
@@ -288,9 +325,9 @@ export default function TeacherDashboard() {
         .td-stat-icon {
           width: 39px;
           height: 39px;
-          border-radius: 10px;
           display: grid;
           place-items: center;
+          border-radius: 10px;
         }
 
         .td-stat-title {
@@ -302,7 +339,7 @@ export default function TeacherDashboard() {
 
         .td-stat-value {
           font-size: 25px;
-          font-weight: 800;
+          font-weight: 850;
           margin-top: 5px;
         }
 
@@ -315,7 +352,7 @@ export default function TeacherDashboard() {
 
         .td-grid {
           display: grid;
-          grid-template-columns: minmax(0, 1.5fr) minmax(260px, .9fr);
+          grid-template-columns: minmax(0,1.5fr) minmax(260px,.9fr);
           gap: 17px;
         }
 
@@ -329,11 +366,6 @@ export default function TeacherDashboard() {
         .td-card-head h3 {
           font-size: 14px;
           margin: 0;
-        }
-
-        .td-muted {
-          color: #95a0b0;
-          font-size: 10px;
         }
 
         .td-action-grid {
@@ -433,19 +465,18 @@ export default function TeacherDashboard() {
 
         .td-mobile {
           display: none;
+          place-items: center;
+          border: 0;
+          background: white;
+          border-radius: 8px;
+          width: 38px;
+          height: 38px;
+          cursor: pointer;
         }
 
         @media(max-width:1050px) {
-          .td-sidebar {
-            width: 220px;
-          }
-
-          .td-main {
-            padding: 20px;
-          }
-
           .td-stats {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2,1fr);
           }
         }
 
@@ -457,6 +488,7 @@ export default function TeacherDashboard() {
             top: 0;
             bottom: 0;
             width: 250px;
+            min-width: 250px;
             transition: left .2s;
             box-shadow: 0 0 30px #0002;
           }
@@ -467,13 +499,6 @@ export default function TeacherDashboard() {
 
           .td-mobile {
             display: grid;
-            place-items: center;
-            border: 0;
-            background: white;
-            border-radius: 8px;
-            width: 38px;
-            height: 38px;
-            cursor: pointer;
           }
 
           .td-main {
@@ -514,16 +539,14 @@ export default function TeacherDashboard() {
             grid-template-columns: 1fr;
           }
 
-          .td-user .td-user-name {
+          .td-user-name,
+          .td-user > svg {
             display: none;
           }
         }
       `}</style>
 
-      {/* SIDEBAR */}
-
       <aside className={`td-sidebar ${mobileOpen ? "open" : ""}`}>
-
         <div className="td-brand">
           <div className="td-logo">
             <GraduationCap size={24} />
@@ -562,32 +585,17 @@ export default function TeacherDashboard() {
 
         <div className="td-help">
           <strong>Need help?</strong>
-
-          <p>
-            Contact Academy support for technical assistance.
-          </p>
-
+          <p>Contact Academy support for technical assistance.</p>
           <button onClick={() => alert("Support section will be connected soon.")}>
             Get Support
           </button>
         </div>
-
       </aside>
-
-      {/* MAIN CONTENT */}
 
       <main className="td-main">
 
-        {/* TOP BAR */}
-
         <div className="td-top">
-
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10
-          }}>
-
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <button
               className="td-mobile"
               onClick={() => setMobileOpen(true)}
@@ -597,47 +605,29 @@ export default function TeacherDashboard() {
 
             <div className="td-search">
               <Search size={16} />
-
               <input
                 placeholder="Search courses, DPPs, tests..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
               />
             </div>
-
           </div>
 
           <div className="td-user">
-
-            <button style={{
-              border: 0,
-              background: "white",
-              padding: 10,
-              borderRadius: 9,
-              color: "#66748a"
-            }}>
+            <button className="td-notification">
               <Bell size={18} />
             </button>
 
             <div className="td-avatar">P</div>
 
             <div className="td-user-name">
-              <strong style={{ fontSize: 12 }}>
-                Praveen Sir
-              </strong>
-
-              <div className="td-muted">
-                Teacher / Admin
-              </div>
+              <strong>Praveen Sir</strong>
+              <div className="td-muted">Teacher / Admin</div>
             </div>
 
             <ChevronDown size={15} color="#8491a5" />
-
           </div>
-
         </div>
-
-        {/* PAGE HEADING */}
 
         <div style={{
           display: "flex",
@@ -646,98 +636,73 @@ export default function TeacherDashboard() {
           gap: 12,
           flexWrap: "wrap"
         }}>
-
           <div>
             <h1 className="td-title">
-              {active === "Dashboard" ? "Teacher Dashboard" : active}
+              {pageTitle[active] || active}
             </h1>
 
             <p className="td-sub">
-              Welcome back, Praveen Sir! Here's your academy overview.
+              Welcome back, Praveen Sir! Here's your academy workspace.
             </p>
           </div>
 
-          <button
-            className="td-primary"
-            onClick={() => goTo("DPP Curation")}
-          >
-            <Plus size={16} />
-            Create New DPP
-          </button>
-
+          {(active === "Dashboard" ||
+            active === "DPP Curation" ||
+            active === "Test Curation") && (
+            <button
+              className="td-primary"
+              onClick={() => {
+                if (active === "Test Curation") {
+                  goTo("Test Curation");
+                } else {
+                  goTo("DPP Curation");
+                }
+              }}
+            >
+              <Plus size={16} />
+              {active === "Test Curation" ? "Create New Test" : "Create New DPP"}
+            </button>
+          )}
         </div>
 
-        {/* DASHBOARD */}
-
         {active === "Dashboard" ? (
-
           <>
-
-            {/* STATISTICS */}
-
             <div className="td-stats">
-
               {stats.map(s => {
                 const Icon = s.icon;
 
                 return (
                   <div className="td-card" key={s.title}>
-
                     <div className="td-stat-top">
-
-                      <div className="td-muted">
-                        {s.title}
-                      </div>
-
+                      <div className="td-muted">{s.title}</div>
                       <div
                         className="td-stat-icon"
-                        style={{
-                          background: s.color,
-                          color: s.ink
-                        }}
+                        style={{ background: s.color, color: s.ink }}
                       >
                         <Icon size={19} />
                       </div>
-
                     </div>
 
-                    <div className="td-stat-value">
-                      {s.value}
-                    </div>
-
-                    <div className="td-change">
-                      {s.change}
-                    </div>
-
+                    <div className="td-stat-value">{s.value}</div>
+                    <div className="td-change">{s.change}</div>
                   </div>
                 );
               })}
-
             </div>
 
-            {/* DASHBOARD GRID */}
-
             <div className="td-grid">
-
               <div style={{
                 display: "flex",
                 flexDirection: "column",
                 gap: 17
               }}>
-
-                {/* QUICK ACTIONS */}
-
                 <section className="td-card">
-
                   <div className="td-card-head">
                     <h3>Quick Actions</h3>
-                    <span className="td-muted">
-                      Manage your content
-                    </span>
+                    <span className="td-muted">Manage your content</span>
                   </div>
 
                   <div className="td-action-grid">
-
                     <button
                       className="td-action"
                       onClick={() => goTo("DPP Curation")}
@@ -745,7 +710,6 @@ export default function TeacherDashboard() {
                       <div className="td-action-icon">
                         <FileText size={19} />
                       </div>
-
                       <div>
                         <strong>Create DPP</strong>
                         <small>Generate practice worksheets</small>
@@ -759,7 +723,6 @@ export default function TeacherDashboard() {
                       <div className="td-action-icon">
                         <ClipboardList size={19} />
                       </div>
-
                       <div>
                         <strong>Create Test</strong>
                         <small>Build exam question papers</small>
@@ -773,7 +736,6 @@ export default function TeacherDashboard() {
                       <div className="td-action-icon">
                         <Library size={19} />
                       </div>
-
                       <div>
                         <strong>Question Bank</strong>
                         <small>Manage maths questions</small>
@@ -787,140 +749,68 @@ export default function TeacherDashboard() {
                       <div className="td-action-icon">
                         <Video size={19} />
                       </div>
-
                       <div>
                         <strong>Schedule Class</strong>
                         <small>Plan your live sessions</small>
                       </div>
                     </button>
-
                   </div>
-
                 </section>
 
-                {/* RECENT ACTIVITY */}
-
                 <section className="td-card">
-
                   <div className="td-card-head">
                     <h3>Recent Activity</h3>
-
-                    <button style={{
-                      border: 0,
-                      background: "none",
-                      color: "#2455d6",
-                      fontSize: 11,
-                      cursor: "pointer"
-                    }}>
-                      View all
-                    </button>
+                    <span className="td-muted">Demo data</span>
                   </div>
 
                   {[
-                    [
-                      "DPP – Applications of Derivatives",
-                      "EAPCET • 25 Questions",
-                      "Today"
-                    ],
-                    [
-                      "Mock Test – Complex Numbers",
-                      "TG IPE • 30 Questions",
-                      "Yesterday"
-                    ],
-                    [
-                      "Question Bank Updated",
-                      "Integration • 18 Questions",
-                      "2 days ago"
-                    ]
+                    ["DPP – Applications of Derivatives", "EAPCET • 25 Questions", "Today"],
+                    ["Mock Test – Complex Numbers", "TG IPE • 30 Questions", "Yesterday"],
+                    ["Question Bank Updated", "Integration • 18 Questions", "2 days ago"]
                   ].map((a, i) => (
-
                     <div className="td-row" key={i}>
-
-                      <div style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10
-                      }}>
-
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <div className="td-action-icon">
                           <FileText size={17} />
                         </div>
-
                         <div>
                           <strong>{a[0]}</strong>
                           <small>{a[1]}</small>
                         </div>
-
                       </div>
-
-                      <span className="td-muted">
-                        {a[2]}
-                      </span>
-
+                      <span className="td-muted">{a[2]}</span>
                     </div>
-
                   ))}
-
                 </section>
-
               </div>
-
-              {/* RIGHT SIDE */}
 
               <div style={{
                 display: "flex",
                 flexDirection: "column",
                 gap: 17
               }}>
-
-                {/* UPCOMING CLASSES */}
-
                 <section className="td-card">
-
                   <div className="td-card-head">
                     <h3>Upcoming Classes</h3>
                     <CalendarDays size={17} color="#8491a5" />
                   </div>
 
                   {[
-                    [
-                      "Differential Calculus",
-                      "EAPCET • 11:00 AM",
-                      "Today"
-                    ],
-                    [
-                      "Complex Numbers",
-                      "TG IPE • 04:00 PM",
-                      "Today"
-                    ],
-                    [
-                      "Integral Calculus",
-                      "JEE Mains • 10:00 AM",
-                      "Tomorrow"
-                    ]
+                    ["Differential Calculus", "EAPCET • 11:00 AM", "Today"],
+                    ["Complex Numbers", "TG IPE • 04:00 PM", "Today"],
+                    ["Integral Calculus", "JEE Main • 10:00 AM", "Tomorrow"]
                   ].map((a, i) => (
-
                     <div className="td-row" key={i}>
-
                       <div>
                         <strong>{a[0]}</strong>
                         <small>{a[1]}</small>
                       </div>
-
-                      <span className="td-tag">
-                        {a[2]}
-                      </span>
-
+                      <span className="td-tag">{a[2]}</span>
                     </div>
-
                   ))}
-
                 </section>
 
-                {/* COURSE PROGRESS */}
-
                 <section className="td-card">
-
                   <div className="td-card-head">
                     <h3>Course Progress</h3>
                     <MoreHorizontal size={18} color="#8491a5" />
@@ -929,135 +819,79 @@ export default function TeacherDashboard() {
                   {[
                     ["EAPCET Mathematics", "78%"],
                     ["TG IPE Mathematics", "64%"],
-                    ["JEE Mains Mathematics", "52%"]
+                    ["JEE Main Mathematics", "52%"]
                   ].map((a, i) => (
-
-                    <div
-                      style={{ marginBottom: 17 }}
-                      key={i}
-                    >
-
+                    <div style={{ marginBottom: 17 }} key={i}>
                       <div style={{
                         display: "flex",
                         justifyContent: "space-between"
                       }}>
-
-                        <strong style={{ fontSize: 11 }}>
-                          {a[0]}
-                        </strong>
-
-                        <span className="td-muted">
-                          {a[1]}
-                        </span>
-
+                        <strong style={{ fontSize: 11 }}>{a[0]}</strong>
+                        <span className="td-muted">{a[1]}</span>
                       </div>
-
                       <div className="td-bar">
                         <span style={{ width: a[1] }} />
                       </div>
-
                     </div>
-
                   ))}
-
                 </section>
-
-                {/* ACADEMY WORKSPACE */}
 
                 <section
                   className="td-card"
-                  style={{
-                    background: "#172e63",
-                    color: "white",
-                    border: 0
-                  }}
+                  style={{ background: "#172e63", color: "white", border: 0 }}
                 >
-
                   <Sparkles size={22} color="#ffd45b" />
-
-                  <h3 style={{
-                    fontSize: 15,
-                    margin: "12px 0 6px"
-                  }}>
+                  <h3 style={{ fontSize: 15, margin: "12px 0 6px" }}>
                     Academy Workspace
                   </h3>
-
                   <p style={{
                     fontSize: 11,
                     color: "#c5d2ee",
                     lineHeight: 1.7
                   }}>
-                    Create, organize and manage Mathematics
-                    learning content from one place.
+                    Create, organize and manage Mathematics learning content.
                   </p>
-
                   <button
                     className="td-primary"
                     onClick={() => goTo("DPP Curation")}
-                    style={{
-                      background: "#fff",
-                      color: "#2455d6"
-                    }}
+                    style={{ background: "#fff", color: "#2455d6" }}
                   >
-                    Open Workspace
-                    <ArrowUpRight size={15} />
+                    Open Workspace <ArrowUpRight size={15} />
                   </button>
-
                 </section>
-
               </div>
-
             </div>
-
           </>
-
         ) : active === "DPP Curation" ? (
-
           <div style={{ marginTop: 24 }}>
-            <Curation mode="DPP" />
+            <Curation key="dpp-curation" mode="DPP" />
           </div>
-
         ) : active === "Test Curation" ? (
-
           <div style={{ marginTop: 24 }}>
-            <Curation mode="Test" />
+            <Curation key="test-curation" mode="Test" />
           </div>
-
         ) : (
-
-          /* OTHER SECTIONS */
-
           <section className="td-card" style={{ marginTop: 24 }}>
-
             <div style={{
               display: "flex",
               alignItems: "center",
               gap: 12
             }}>
-
               <div
                 className="td-stat-icon"
-                style={{
-                  background: "#edf3ff",
-                  color: "#2455d6"
-                }}
+                style={{ background: "#edf3ff", color: "#2455d6" }}
               >
                 <Sparkles size={20} />
               </div>
 
               <div>
-                <h3 style={{
-                  margin: 0,
-                  fontSize: 15
-                }}>
+                <h3 style={{ margin: 0, fontSize: 15 }}>
                   {active}
                 </h3>
-
                 <p className="td-sub">
                   This section will be connected in the next development step.
                 </p>
               </div>
-
             </div>
 
             <button
@@ -1067,9 +901,7 @@ export default function TeacherDashboard() {
             >
               Back to Dashboard
             </button>
-
           </section>
-
         )}
 
         <div style={{
@@ -1081,9 +913,7 @@ export default function TeacherDashboard() {
         }}>
           © Praveen Sir Maths Academy · Teacher Workspace
         </div>
-
       </main>
-
     </div>
   );
 }
