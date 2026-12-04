@@ -419,7 +419,20 @@ export default function Curation({ mode = "DPP" }) {
         })
       });
 
-      const data = await response.json();
+      const rawResponse = await response.text();
+
+let data;
+
+try {
+  data = JSON.parse(rawResponse);
+} catch (error) {
+  console.error("SERVER RAW RESPONSE:", rawResponse);
+
+  throw new Error(
+    "Server returned invalid JSON: " +
+    rawResponse.slice(0, 300)
+  );
+}
 
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Question generation failed.");
