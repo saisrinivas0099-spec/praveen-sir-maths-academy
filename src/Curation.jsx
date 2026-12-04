@@ -5,11 +5,18 @@ import {
   Download, Loader2, Eye, CheckCircle2, AlertCircle,
   FileText, ScanText, Trash2, Plus, Search, CheckSquare
 } from "lucide-react";
+
 import { InlineMath, BlockMath } from "react-katex";
 import "katex/dist/katex.min.css";
 import * as pdfjsLib from "pdfjs-dist";
 import { createWorker } from "tesseract.js";
-import { EXAMS, getChapters, getTopics, getSubtopics } from "./syllabusData";
+
+import {
+  EXAMS,
+  getChapters,
+  getTopics,
+  getSubtopics
+} from "./syllabusData";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -20,9 +27,14 @@ const DB_NAME = "PSMA_Files_DB";
 const STORE_NAME = "uploadedFiles";
 const LIBRARY_KEY = "psma-planner-books-v1";
 
+// ======================================================
+// STORAGE
+// ======================================================
+
 function openDatabase() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1);
+
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
@@ -50,10 +62,23 @@ async function getStoredBook(id) {
 
 function readLibrary() {
   try {
-    return JSON.parse(localStorage.getItem(LIBRARY_KEY) || "{}");
+    return JSON.parse(
+      localStorage.getItem(LIBRARY_KEY) || "{}"
+    );
   } catch {
     return {};
   }
+}
+
+// ======================================================
+// TEXT UTILITIES
+// ======================================================
+
+function cleanText(value) {
+  return String(value || "")
+    .replace(/\r/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .trim();
 }
 
 function normalizeText(value) {
@@ -65,35 +90,145 @@ function normalizeText(value) {
     .trim();
 }
 
+function uniqueQuestions(list) {
+  const seen = new Set();
+
+  return list.filter(item => {
+    const key = normalizeText(item.question);
+
+    if (!key || seen.has(key)) return false;
+
+    seen.add(key);
+    return true;
+  });
+}
+
+// ======================================================
+// MATHEMATICS RENDERER
+// ======================================================
+
 function MathText({ text = "" }) {
-  const parts = String(text).split(
-    /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\))/g
-  );
+  const source = String(text || "");
+
+  function renderPart(part, key) {
+    if (
+      part.startsWith("$$") &&
+      part.endsWith("$$")
+    ) {
+      return (
+        <BlockMath
+          key={key}
+          math={part.slice(2, -2).trim()}
+          errorColor="#cc0000"
+        />
+      );
+    }
+
+    if (
+      part.startsWith("\\[") &&
+      part.endsWith("\\]")
+    ) {
+      return (
+        <BlockMath
+          key={key}
+          math={part.slice(2, -2).trim()}
+          errorColor="#cc0000"
+        />
+      );
+    }
+
+    if (
+      part.startsWith("$") &&
+      part.endsWith("$")
+    ) {
+      return (
+        <InlineMath
+          key={key}
+          math={part.slice(1, -1).trim()}
+          errorColor="#cc0000"
+        />
+      );
+    }
+
+    if (
+      part.startsWith("\\(") &&
+      part.endsWith("\\)")
+    ) {
+      return (
+        <InlineMath
+          key={key}
+          math={part.slice(2, -2).trim()}
+          errorColor="#cc0000"
+        />
+      );
+    }
+
+    return <React.Fragment key={key}>{part}</React.Fragment>;
+  }
+
+  function renderLine(line, lineIndex) {
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      return <br key={lineIndex} />;
+    }
+
+    if (
+      (trimmed.startsWith("$$") && trimmed.endsWith("$$")) ||
+      (trimmed.startsWith("\\[") && trimmed.endsWith("\\]"))
+    ) {
+      return renderPart(trimmed, lineIndex);
+    }
+
+    const parts = trimmed.split(
+      /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\))/g
+    );
+
+    if (parts.length > 1) {
+      return (
+        <div key={lineIndex} style={{ margin: "4px 0" }}>
+          {parts.map((part, i) =>
+            renderPart(part, `${lineIndex}-${i}`)
+          )}
+        </div>
+      );
+    }
+
+    // Handle raw LaTeX from older generated questions.
+    const latexPattern =
+      /\\(?:frac|dfrac|tfrac|sqrt|sum|prod|int|lim|sin|cos|tan|cot|sec|log|ln|alpha|beta|gamma|theta|lambda|pi|sigma|infty|cdot|times|div|pm|leq|geq|neq|approx|left|right|begin|end|overline|underline|vec|hat|bar|binom|mathrm|partial|nabla|Delta|omega)\b/;
+
+    const match = trimmed.match(latexPattern);
+
+    if (match) {
+      const before = trimmed.slice(0, match.index).trim();
+      const math = trimmed.slice(match.index).trim();
+
+      return (
+        <div key={lineIndex} style={{ margin: "5px 0" }}>
+          {before && <span>{before} </span>}
+          {before ? (
+            <InlineMath math={math} errorColor="#cc0000" />
+          ) : (
+            <BlockMath math={math} errorColor="#cc0000" />
+          )}
+        </div>
+      );
+    }
+
+    return <div key={lineIndex}>{trimmed}</div>;
+  }
 
   return (
-    <span>
-      {parts.map((part, i) => {
-        if (part.startsWith("$$")) {
-          return <BlockMath key={i} math={part.slice(2, -2)} />;
-        }
-
-        if (part.startsWith("\\[")) {
-          return <BlockMath key={i} math={part.slice(2, -2)} />;
-        }
-
-        if (part.startsWith("$") && part.endsWith("$")) {
-          return <InlineMath key={i} math={part.slice(1, -1)} />;
-        }
-
-        if (part.startsWith("\\(") && part.endsWith("\\)")) {
-          return <InlineMath key={i} math={part.slice(2, -2)} />;
-        }
-
-        return <React.Fragment key={i}>{part}</React.Fragment>;
-      })}
-    </span>
+    <div className="math-text">
+      {source.split(/\r?\n/).map(renderLine)}
+    </div>
   );
 }
+
+// ======================================================
+// UI COMPONENTS
+// ======================================================
 
 const inputStyle = {
   width: "100%",
@@ -126,48 +261,24 @@ function Field({ label, children }) {
 
 function Section({ title, subtitle, icon: Icon, children }) {
   return (
-    <section style={{
-      background: "#fff",
-      border: "1px solid #e7edf5",
-      borderRadius: 14,
-      padding: 18,
-      marginBottom: 15,
-      boxShadow: "0 4px 16px #17255408"
-    }}>
-      <div style={{
-        display: "flex",
-        gap: 10,
-        alignItems: "center",
-        marginBottom: 17
-      }}>
-        <div style={{
-          width: 38,
-          height: 38,
-          borderRadius: 10,
-          display: "grid",
-          placeItems: "center",
-          background: "#edf3ff",
-          color: "#315ceb"
-        }}>
+    <section className="curation-section">
+      <div className="section-heading">
+        <div className="section-icon">
           <Icon size={19} />
         </div>
         <div>
-          <h3 style={{ margin: 0, fontSize: 15, color: "#172554" }}>
-            {title}
-          </h3>
-          <p style={{
-            margin: "4px 0 0",
-            fontSize: 11,
-            color: "#8996aa"
-          }}>
-            {subtitle}
-          </p>
+          <h3>{title}</h3>
+          <p>{subtitle}</p>
         </div>
       </div>
       {children}
     </section>
   );
 }
+
+// ======================================================
+// PDF TEXT EXTRACTION
+// ======================================================
 
 async function getPageText(page) {
   const content = await page.getTextContent();
@@ -178,7 +289,9 @@ async function getPageText(page) {
     if (!value) return;
 
     const y = Math.round(item.transform?.[5] || 0);
+
     if (!rows.has(y)) rows.set(y, []);
+
     rows.get(y).push(value);
   });
 
@@ -197,16 +310,22 @@ async function getOcrText(page, worker) {
   canvas.width = viewport.width;
   canvas.height = viewport.height;
 
-  await page.render({ canvasContext: context, viewport }).promise;
+  await page.render({
+    canvasContext: context,
+    viewport
+  }).promise;
 
   const result = await worker.recognize(canvas);
-  const text = result.data.text || "";
 
   canvas.width = 0;
   canvas.height = 0;
 
-  return text;
+  return result.data.text || "";
 }
+
+// ======================================================
+// CHAPTER DETECTION
+// ======================================================
 
 function lineMatchesChapter(line, chapterName) {
   const a = normalizeText(line);
@@ -231,7 +350,11 @@ function isSelectedChapterHeading(pageText, chapterName) {
   );
 }
 
-function isOtherChapterHeading(pageText, chapterName, allChapterNames) {
+function isOtherChapterHeading(
+  pageText,
+  chapterName,
+  allChapterNames
+) {
   const lines = String(pageText || "")
     .split("\n")
     .map(x => x.trim())
@@ -247,12 +370,13 @@ function isOtherChapterHeading(pageText, chapterName, allChapterNames) {
   for (const line of topLines) {
     const normalizedLine = normalizeText(line);
 
-    if (!normalizedLine) continue;
-
     const numberedHeading =
       /^(chapter|unit|lesson)\s*[-:]?\s*\d+/i.test(line);
 
-    if (numberedHeading && !lineMatchesChapter(line, chapterName)) {
+    if (
+      numberedHeading &&
+      !lineMatchesChapter(line, chapterName)
+    ) {
       return true;
     }
 
@@ -272,10 +396,12 @@ function isOtherChapterHeading(pageText, chapterName, allChapterNames) {
   return false;
 }
 
+// ======================================================
+// QUESTION BLOCK DETECTION
+// ======================================================
+
 function splitQuestionCandidates(text, page, bookName) {
-  const cleaned = String(text || "")
-    .replace(/\r/g, "\n")
-    .replace(/[ \t]+/g, " ")
+  const cleaned = cleanText(text)
     .replace(/\n{3,}/g, "\n\n");
 
   const lines = cleaned
@@ -300,7 +426,7 @@ function splitQuestionCandidates(text, page, bookName) {
       const end = starts[i + 1] ?? lines.length;
       const block = lines.slice(start, end).join("\n").trim();
 
-      if (block.length >= 12) {
+      if (block.length >= 12 && block.length < 2500) {
         blocks.push({ text: block, page, bookName });
       }
     });
@@ -327,8 +453,14 @@ function matchesOptionalFilters(question, topic, subtopic) {
 
   if (!filters.length) return true;
 
-  return filters.some(term => normalizedQuestion.includes(term));
+  return filters.some(term =>
+    normalizedQuestion.includes(term)
+  );
 }
+
+// ======================================================
+// MAIN CURATION COMPONENT
+// ======================================================
 
 export default function Curation({ mode = "DPP" }) {
   const [sourceMode, setSourceMode] = useState("online");
@@ -339,7 +471,10 @@ export default function Curation({ mode = "DPP" }) {
   const [topic, setTopic] = useState("");
   const [subtopic, setSubtopic] = useState("");
 
-  const [count, setCount] = useState(mode === "DPP" ? 10 : 25);
+  const [count, setCount] = useState(
+    mode === "DPP" ? 10 : 25
+  );
+
   const [difficulty, setDifficulty] = useState("Mixed");
   const [questionType, setQuestionType] = useState("MCQ");
   const [marks, setMarks] = useState(1);
@@ -365,33 +500,54 @@ export default function Curation({ mode = "DPP" }) {
 
   const [questions, setQuestions] = useState([]);
   const [paperTitle, setPaperTitle] = useState("");
+
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [showAnswers, setShowAnswers] = useState(true);
 
-  const chapters = useMemo(() => getChapters(exam), [exam]);
-  const topics = useMemo(() => getTopics(exam, chapter), [exam, chapter]);
+  const chapters = useMemo(
+    () => getChapters(exam),
+    [exam]
+  );
+
+  const topics = useMemo(
+    () => getTopics(exam, chapter),
+    [exam, chapter]
+  );
+
   const subtopics = useMemo(
     () => getSubtopics(exam, chapter, topic),
     [exam, chapter, topic]
   );
 
-  const examName = EXAMS.find(x => x.id === exam)?.name || exam;
+  const examName =
+    EXAMS.find(x => x.id === exam)?.name || exam;
+
   const allChapterNames = chapters.map(x => x.chapter);
+
+  // ====================================================
+  // EDIT QUESTIONS
+  // ====================================================
 
   function updateQuestion(index, key, value) {
     setQuestions(old =>
-      old.map((q, i) => i === index ? { ...q, [key]: value } : q)
+      old.map((q, i) =>
+        i === index ? { ...q, [key]: value } : q
+      )
     );
   }
+
+  // ====================================================
+  // ONLINE GENERATION
+  // ====================================================
 
   async function generateOnline() {
     setError("");
     setNotice("");
 
-    if (!chapter || !topic || !subtopic) {
-      setError("Online generation కోసం Chapter, Topic, Subtopic ఎంపిక చేయండి.");
+    if (!chapter) {
+      setError("దయచేసి Chapter ఎంపిక చేయండి.");
       return;
     }
 
@@ -401,14 +557,16 @@ export default function Curation({ mode = "DPP" }) {
     try {
       const response = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify({
           mode,
           exam: examName,
           subject,
           chapter,
-          topic,
-          subtopic,
+          topic: topic || "",
+          subtopic: subtopic || "",
           count,
           difficulty,
           questionType,
@@ -421,38 +579,62 @@ export default function Curation({ mode = "DPP" }) {
 
       const rawResponse = await response.text();
 
-let data;
+      let data;
 
-try {
-  data = JSON.parse(rawResponse);
-} catch (error) {
-  console.error("SERVER RAW RESPONSE:", rawResponse);
+      try {
+        data = JSON.parse(rawResponse);
+      } catch {
+        console.error("SERVER RESPONSE:", rawResponse);
 
-  throw new Error(
-    "Server returned invalid JSON: " +
-    rawResponse.slice(0, 300)
-  );
-}
+        throw new Error(
+          "Server returned invalid JSON: " +
+          rawResponse.slice(0, 250)
+        );
+      }
 
       if (!response.ok || !data.success) {
-        throw new Error(data.error || "Question generation failed.");
+        throw new Error(
+          data.error || "Question generation failed."
+        );
+      }
+
+      if (!Array.isArray(data.questions)) {
+        throw new Error("Questions array is missing.");
+      }
+
+      const formatted = data.questions.map((q, i) => ({
+        ...q,
+        questionNumber: i + 1,
+        options: Array.isArray(q.options) ? q.options : [],
+        source: "Online"
+      }));
+
+      const unique = uniqueQuestions(formatted);
+
+      if (!unique.length) {
+        throw new Error("No valid questions received.");
       }
 
       setPaperTitle(data.paperTitle || title);
+      setQuestions(unique);
 
-      setQuestions((data.questions || []).map((q, i) => ({
-        ...q,
-        questionNumber: i + 1,
-        source: "Online"
-      })));
+      const removed = formatted.length - unique.length;
 
-      setNotice(`${(data.questions || []).length} questions generated.`);
+      setNotice(
+        `${unique.length} questions generated.` +
+        (removed ? ` ${removed} duplicate questions removed.` : "")
+      );
+
     } catch (err) {
       setError(err.message || "Online generation failed.");
     } finally {
       setLoading(false);
     }
   }
+
+  // ====================================================
+  // BOOK PDF EXTRACTION
+  // ====================================================
 
   async function extractFromBook() {
     setError("");
@@ -471,6 +653,7 @@ try {
     }
 
     setExtracting(true);
+
     let worker = null;
 
     try {
@@ -485,21 +668,29 @@ try {
       setProgress("Opening PDF...");
 
       const buffer = await stored.blob.arrayBuffer();
+
       const pdf = await pdfjsLib.getDocument({
         data: new Uint8Array(buffer)
       }).promise;
 
       const totalPages = pdf.numPages;
+
       let startPage = -1;
       let endPage = totalPages + 1;
+
       const pageTexts = new Map();
 
-      for (let pageNo = 1; pageNo <= totalPages; pageNo++) {
+      for (
+        let pageNo = 1;
+        pageNo <= totalPages;
+        pageNo++
+      ) {
         setProgress(
-          `Finding "${chapter}" heading: page ${pageNo} / ${totalPages}`
+          `Finding chapter: page ${pageNo} / ${totalPages}`
         );
 
         const page = await pdf.getPage(pageNo);
+
         let pageText = await getPageText(page);
 
         if (pageText.trim().length < 35 && ocrEnabled) {
@@ -516,14 +707,21 @@ try {
         if (startPage === -1) {
           if (isSelectedChapterHeading(pageText, chapter)) {
             startPage = pageNo;
-            setProgress(`Chapter heading found on page ${pageNo}.`);
+            setProgress(
+              `Chapter heading found on page ${pageNo}.`
+            );
           }
+
           continue;
         }
 
         if (
           pageNo > startPage &&
-          isOtherChapterHeading(pageText, chapter, allChapterNames)
+          isOtherChapterHeading(
+            pageText,
+            chapter,
+            allChapterNames
+          )
         ) {
           endPage = pageNo;
           break;
@@ -537,16 +735,20 @@ try {
 
       if (startPage === -1) {
         throw new Error(
-          `"${chapter}" heading ఈ PDFలో గుర్తించబడలేదు. PDFలో chapter heading స్పష్టంగా ఉందో చూడండి.`
+          `"${chapter}" heading ఈ PDFలో గుర్తించబడలేదు.`
         );
       }
 
       const lastPage = endPage - 1;
       let found = [];
 
-      for (let pageNo = startPage; pageNo <= lastPage; pageNo++) {
+      for (
+        let pageNo = startPage;
+        pageNo <= lastPage;
+        pageNo++
+      ) {
         setProgress(
-          `Extracting chapter questions: page ${pageNo} / ${lastPage}`
+          `Extracting questions: page ${pageNo} / ${lastPage}`
         );
 
         let pageText = pageTexts.get(pageNo) || "";
@@ -562,7 +764,11 @@ try {
         }
 
         found = found.concat(
-          splitQuestionCandidates(pageText, pageNo, stored.name)
+          splitQuestionCandidates(
+            pageText,
+            pageNo,
+            stored.name
+          )
         );
       }
 
@@ -571,57 +777,69 @@ try {
         worker = null;
       }
 
+      // Topic/Subtopic filters are applied only if selected.
       const filtered = found.filter(item =>
-        matchesOptionalFilters(item.text, topic, subtopic)
+        matchesOptionalFilters(
+          item.text,
+          topic,
+          subtopic
+        )
       );
 
-      const finalList = filtered.map((item, i) => ({
-        id: `${selectedBook}-${item.page}-${i}-${Date.now()}`,
-        question: item.text,
-        answer: "",
-        solution: "",
-        page: item.page,
-        bookName: item.bookName,
-        selected: false,
-        difficulty: difficulty === "Mixed" ? "Medium" : difficulty,
-        marks,
-        source: "Book PDF"
-      }));
+      const seen = new Set();
+
+      const finalList = filtered
+        .filter(item => {
+          const key = normalizeText(item.text);
+
+          if (!key || seen.has(key)) return false;
+
+          seen.add(key);
+          return true;
+        })
+        .map((item, i) => ({
+          id: `${selectedBook}-${item.page}-${i}-${Date.now()}`,
+          question: item.text,
+          answer: "",
+          solution: "",
+          page: item.page,
+          bookName: item.bookName,
+          selected: false,
+          difficulty:
+            difficulty === "Mixed" ? "Medium" : difficulty,
+          marks,
+          source: "Book PDF"
+        }));
 
       setCandidates(finalList);
 
-      if (endPage <= totalPages) {
-        setNotice(
-          `Chapter pages ${startPage}–${lastPage} scanned. ${finalList.length} question blocks found.`
-        );
-      } else {
-        setNotice(
-          `Chapter heading found on page ${startPage}. PDF end వరకు ${finalList.length} question blocks found. Next chapter heading గుర్తించబడలేదు.`
-        );
-      }
-
-      if (topic || subtopic) {
-        setNotice(
-          `${finalList.length} questions found after Topic / Subtopic filtering. Chapter pages: ${startPage}–${lastPage}.`
-        );
-      }
+      setNotice(
+        `${finalList.length} unique question blocks found. ` +
+        `Chapter pages: ${startPage}–${lastPage}.`
+      );
 
       if (!finalList.length) {
         setError(
-          "ఈ Chapter పరిధిలో question blocks గుర్తించబడలేదు. Scanned PDF OCR లేదా question numberingను పరిశీలించండి."
+          "ఈ Chapter పరిధిలో question blocks గుర్తించబడలేదు. OCR లేదా question numbering పరిశీలించండి."
         );
       }
+
     } catch (err) {
       if (worker) {
         await worker.terminate().catch(() => {});
       }
 
       setError(err.message || "PDF extraction failed.");
+
     } finally {
       setExtracting(false);
       setProgress("");
     }
   }
+
+  // ====================================================
+  // CANDIDATE SELECTION
+  // ====================================================
 
   function toggleCandidate(id) {
     setSelectedCandidates(old =>
@@ -639,10 +857,17 @@ try {
 
   const allVisibleSelected =
     filteredCandidates.length > 0 &&
-    filteredCandidates.every(q => selectedCandidates.includes(q.id));
+    filteredCandidates.every(q =>
+      selectedCandidates.includes(q.id)
+    );
 
   function selectAllCandidates() {
-    setSelectedCandidates(filteredCandidates.map(q => q.id));
+    setSelectedCandidates(old => [
+      ...new Set([
+        ...old,
+        ...filteredCandidates.map(q => q.id)
+      ])
+    ]);
   }
 
   function clearSelection() {
@@ -651,7 +876,9 @@ try {
 
   function updateCandidate(id, key, value) {
     setCandidates(old =>
-      old.map(q => q.id === id ? { ...q, [key]: value } : q)
+      old.map(q =>
+        q.id === id ? { ...q, [key]: value } : q
+      )
     );
   }
 
@@ -676,11 +903,27 @@ try {
       source: `Book PDF · ${q.bookName} · Page ${q.page}`
     }));
 
-    setQuestions(old => [...old, ...additions]);
+    const combined = uniqueQuestions([
+      ...questions,
+      ...additions
+    ]);
+
+    const addedCount = combined.length - questions.length;
+
+    setQuestions(combined);
     setPaperTitle(title);
-    setNotice(`${selected.length} questions added to ${mode}.`);
+    setSelectedCandidates([]);
+
+    setNotice(
+      `${addedCount} new questions added. Duplicate questions skipped.`
+    );
+
     setError("");
   }
+
+  // ====================================================
+  // RESET AND PRINT
+  // ====================================================
 
   function resetForm() {
     setChapter("");
@@ -691,6 +934,7 @@ try {
     setSelectedCandidates([]);
     setNotice("");
     setError("");
+    setSearchText("");
     setCount(mode === "DPP" ? 10 : 25);
   }
 
@@ -713,14 +957,27 @@ try {
     0
   );
 
+  // ====================================================
+  // UI
+  // ====================================================
+
   return (
     <div
       className="curation-page"
-      style={{ color: "#172554", fontFamily: "Arial,sans-serif" }}
+      style={{
+        color: "#172554",
+        fontFamily: "Arial,sans-serif"
+      }}
     >
       <style>{`
-        .curation-page * { box-sizing:border-box; }
-        .curation-page button { font-family:inherit; cursor:pointer; }
+        .curation-page * {
+          box-sizing:border-box;
+        }
+
+        .curation-page button {
+          font-family:inherit;
+          cursor:pointer;
+        }
 
         .curation-grid {
           display:grid;
@@ -735,9 +992,48 @@ try {
           gap:14px;
         }
 
+        .curation-section {
+          background:#fff;
+          border:1px solid #e7edf5;
+          border-radius:14px;
+          padding:18px;
+          margin-bottom:15px;
+          box-shadow:0 4px 16px #17255408;
+        }
+
+        .section-heading {
+          display:flex;
+          gap:10px;
+          align-items:center;
+          margin-bottom:17px;
+        }
+
+        .section-icon {
+          width:38px;
+          height:38px;
+          border-radius:10px;
+          display:grid;
+          place-items:center;
+          background:#edf3ff;
+          color:#315ceb;
+          flex-shrink:0;
+        }
+
+        .section-heading h3 {
+          margin:0;
+          font-size:15px;
+          color:#172554;
+        }
+
+        .section-heading p {
+          margin:4px 0 0;
+          font-size:11px;
+          color:#8996aa;
+        }
+
         .primary {
           border:0;
-          background:#315ceb;
+          background:#102B50;
           color:white;
           padding:12px 16px;
           border-radius:9px;
@@ -780,9 +1076,9 @@ try {
         }
 
         .mode-btn.active {
-          border:2px solid #315ceb;
-          background:#edf3ff;
-          color:#2448bd;
+          border:2px solid #D9A441;
+          background:#fffaf0;
+          color:#102B50;
         }
 
         .question-card {
@@ -874,11 +1170,15 @@ try {
         }
 
         @media(max-width:850px) {
-          .curation-grid { grid-template-columns:1fr; }
+          .curation-grid {
+            grid-template-columns:1fr;
+          }
         }
 
         @media(max-width:540px) {
-          .fields { grid-template-columns:1fr; }
+          .fields {
+            grid-template-columns:1fr;
+          }
         }
 
         @media print {
@@ -941,6 +1241,8 @@ try {
         }
       `}</style>
 
+      {/* HEADER */}
+
       <div
         className="no-print"
         style={{
@@ -959,11 +1261,14 @@ try {
           fontSize:10,
           fontWeight:800
         }}>
-          <Sparkles size={15} /> PRAVEEN SIR MATHS ACADEMY
+          <Sparkles size={15} />
+          PRAVEEN SIR MATHS ACADEMY
         </div>
 
         <h1 style={{ margin:"12px 0 6px", fontSize:25 }}>
-          {mode === "DPP" ? "DPP Curation Studio" : "Test Curation Studio"}
+          {mode === "DPP"
+            ? "DPP Curation Studio"
+            : "Test Curation Studio"}
         </h1>
 
         <p style={{
@@ -972,9 +1277,11 @@ try {
           fontSize:12,
           lineHeight:1.7
         }}>
-          Curate questions from online AI or your uploaded Mathematics books.
+          Curate Mathematics questions from AI or uploaded books.
         </p>
       </div>
+
+      {/* SOURCE MODE */}
 
       <div
         className="no-print"
@@ -1013,13 +1320,18 @@ try {
       </div>
 
       <div className="curation-grid">
+
+        {/* LEFT SIDE */}
+
         <div className="no-print">
+
           <Section
             title="01. Select Syllabus"
-            subtitle="Chapter తప్పనిసరి. Topic / Subtopic optional."
+            subtitle="Chapter required. Topic and Subtopic optional."
             icon={BookOpen}
           >
             <div className="fields">
+
               <Field label="EXAM">
                 <select
                   style={inputStyle}
@@ -1032,7 +1344,9 @@ try {
                   }}
                 >
                   {EXAMS.map(x => (
-                    <option key={x.id} value={x.id}>{x.name}</option>
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
                   ))}
                 </select>
               </Field>
@@ -1058,6 +1372,7 @@ try {
                   }}
                 >
                   <option value="">Select Chapter</option>
+
                   {chapters.map(x => (
                     <option key={x.chapter} value={x.chapter}>
                       {x.chapter}
@@ -1077,6 +1392,7 @@ try {
                   }}
                 >
                   <option value="">All Topics</option>
+
                   {topics.map(x => (
                     <option key={x.topic} value={x.topic}>
                       {x.topic}
@@ -1093,25 +1409,34 @@ try {
                   onChange={e => setSubtopic(e.target.value)}
                 >
                   <option value="">All Subtopics</option>
+
                   {subtopics.map(x => (
-                    <option key={x} value={x}>{x}</option>
+                    <option key={x} value={x}>
+                      {x}
+                    </option>
                   ))}
                 </select>
               </Field>
+
             </div>
 
             {sourceMode === "book" && (
-              <div className="notice" style={{
-                background:"#eff6ff",
-                color:"#1e40af",
-                marginBottom:0
-              }}>
-                <strong>Chapter-based extraction:</strong> Chapter heading నుంచి
-                తదుపరి Chapter heading వచ్చే వరకు ఉన్న pages మాత్రమే scan అవుతాయి.
-                Topic / Subtopic ఎంచుకోకపోతే ఆ Chapterలోని అన్ని question blocks వస్తాయి.
+              <div
+                className="notice"
+                style={{
+                  background:"#eff6ff",
+                  color:"#1e40af"
+                }}
+              >
+                <strong>Chapter-based extraction:</strong>
+                {" "}Chapter heading నుంచి తదుపరి Chapter heading వచ్చే వరకు
+                pages scan అవుతాయి. Topic / Subtopic ఎంచుకోకపోతే
+                ఆ Chapterలోని అన్ని question blocks వస్తాయి.
               </div>
             )}
           </Section>
+
+          {/* ONLINE SETTINGS */}
 
           {sourceMode === "online" ? (
             <Section
@@ -1120,6 +1445,7 @@ try {
               icon={Calculator}
             >
               <div className="fields">
+
                 <Field label="NUMBER OF QUESTIONS">
                   <select
                     style={inputStyle}
@@ -1163,7 +1489,9 @@ try {
                     onChange={e => setMarks(Number(e.target.value))}
                   >
                     {[1,2,3,4,5,6,8,10].map(x => (
-                      <option key={x} value={x}>{x} Marks</option>
+                      <option key={x} value={x}>
+                        {x} Marks
+                      </option>
                     ))}
                   </select>
                 </Field>
@@ -1180,9 +1508,12 @@ try {
                       "PYQ-style Practice",
                       "Model Questions",
                       "Conceptual Questions"
-                    ].map(x => <option key={x}>{x}</option>)}
+                    ].map(x => (
+                      <option key={x}>{x}</option>
+                    ))}
                   </select>
                 </Field>
+
               </div>
 
               <label style={{
@@ -1201,6 +1532,9 @@ try {
               </label>
             </Section>
           ) : (
+
+            /* BOOK SETTINGS */
+
             <Section
               title="02. Select Uploaded Book"
               subtitle="Planner & Books లో upload చేసిన PDF ఎంచుకోండి."
@@ -1213,6 +1547,7 @@ try {
                   onChange={e => setSelectedBook(e.target.value)}
                 >
                   <option value="">Select Uploaded Book</option>
+
                   {books.map(b => (
                     <option
                       key={b.id || b.name}
@@ -1225,10 +1560,13 @@ try {
               </Field>
 
               {!books.length && (
-                <div className="notice" style={{
-                  background:"#fff7ed",
-                  color:"#9a3412"
-                }}>
+                <div
+                  className="notice"
+                  style={{
+                    background:"#fff7ed",
+                    color:"#9a3412"
+                  }}
+                >
                   Books కనిపించడం లేదు. Sidebar → Planner & Books లో PDF upload చేయండి.
                 </div>
               )}
@@ -1238,7 +1576,9 @@ try {
                   <select
                     style={inputStyle}
                     value={ocrEnabled ? "yes" : "no"}
-                    onChange={e => setOcrEnabled(e.target.value === "yes")}
+                    onChange={e =>
+                      setOcrEnabled(e.target.value === "yes")
+                    }
                   >
                     <option value="yes">Enable English OCR</option>
                     <option value="no">Text PDFs only</option>
@@ -1246,11 +1586,17 @@ try {
                 </Field>
               </div>
 
-              <div className="notice" style={{
-                background:"#eff6ff",
-                color:"#1e40af"
-              }}>
-                <ScanText size={15} style={{ verticalAlign:"middle" }} />
+              <div
+                className="notice"
+                style={{
+                  background:"#eff6ff",
+                  color:"#1e40af"
+                }}
+              >
+                <ScanText
+                  size={15}
+                  style={{ verticalAlign:"middle" }}
+                />
                 {" "}PDF మొత్తం Chapter heading కోసం పరిశీలించబడుతుంది.
                 Scanned PDF అయితే English OCR ఉపయోగించబడుతుంది.
               </div>
@@ -1258,10 +1604,22 @@ try {
               <button
                 className="primary"
                 onClick={extractFromBook}
-                disabled={extracting || !books.length || !chapter || !selectedBook}
+                disabled={
+                  extracting ||
+                  !books.length ||
+                  !chapter ||
+                  !selectedBook
+                }
               >
-                {extracting ? <Loader2 size={16} /> : <Search size={16} />}
-                {extracting ? "Scanning PDF..." : "Find Chapter & Extract Questions"}
+                {extracting
+                  ? <Loader2 size={16} />
+                  : <Search size={16} />
+                }
+
+                {extracting
+                  ? "Scanning PDF..."
+                  : "Find Chapter & Extract Questions"
+                }
               </button>
 
               {progress && (
@@ -1276,6 +1634,8 @@ try {
               )}
             </Section>
           )}
+
+          {/* PAPER DETAILS */}
 
           <Section
             title="03. Paper Details"
@@ -1296,43 +1656,63 @@ try {
               flexWrap:"wrap",
               marginTop:14
             }}>
-              <button className="secondary" onClick={resetForm}>
-                <RefreshCw size={14} /> Reset
+              <button
+                className="secondary"
+                onClick={resetForm}
+              >
+                <RefreshCw size={14} />
+                Reset
               </button>
 
               {sourceMode === "online" && (
                 <button
                   className="primary"
                   onClick={generateOnline}
-                  disabled={loading}
+                  disabled={loading || !chapter}
                 >
-                  {loading ? <Loader2 size={16} /> : <WandSparkles size={16} />}
-                  {loading ? "Generating..." : `Generate ${mode} Questions`}
+                  {loading
+                    ? <Loader2 size={16} />
+                    : <WandSparkles size={16} />
+                  }
+
+                  {loading
+                    ? "Generating..."
+                    : `Generate ${mode} Questions`
+                  }
                 </button>
               )}
             </div>
           </Section>
 
           {error && (
-            <div className="notice" style={{
-              background:"#fff1f2",
-              color:"#be123c"
-            }}>
+            <div
+              className="notice"
+              style={{
+                background:"#fff1f2",
+                color:"#be123c"
+              }}
+            >
               <AlertCircle size={15} /> {error}
             </div>
           )}
 
           {notice && (
-            <div className="notice" style={{
-              background:"#ecfdf5",
-              color:"#047857"
-            }}>
+            <div
+              className="notice"
+              style={{
+                background:"#ecfdf5",
+                color:"#047857"
+              }}
+            >
               <CheckCircle2 size={15} /> {notice}
             </div>
           )}
         </div>
 
+        {/* RIGHT SIDE */}
+
         <div className="no-print">
+
           <Section
             title="Paper Summary"
             subtitle="మీ ఎంపిక చేసిన వివరాలు."
@@ -1340,7 +1720,10 @@ try {
           >
             {[
               ["Mode", mode],
-              ["Source", sourceMode === "online" ? "Online AI" : "Uploaded Book"],
+              [
+                "Source",
+                sourceMode === "online" ? "Online AI" : "Uploaded Book"
+              ],
               ["Exam", examName],
               ["Subject", subject],
               ["Chapter", chapter || "Not selected"],
@@ -1348,6 +1731,7 @@ try {
               ["Subtopic", subtopic || "All Subtopics"],
               ["Selected", selectedCandidates.length],
               ["Paper Questions", questions.length],
+              ["Total Marks", totalMarks],
               ["Difficulty", difficulty],
               ["Type", questionType]
             ].map(([k,v]) => (
@@ -1370,15 +1754,19 @@ try {
 
           <Section
             title="Output Tools"
-            subtitle="Download separate Student and Faculty copies."
+            subtitle="Student and Faculty copies."
             icon={Download}
           >
             <button
               className="primary"
-              style={{ width:"100%", background:"#102B50" }}
+              style={{
+                width:"100%",
+                background:"#102B50"
+              }}
               onClick={() => printPaper("student")}
             >
-              <Download size={15} /> Download Student PDF
+              <Download size={15} />
+              Download Student PDF
             </button>
 
             <button
@@ -1391,16 +1779,23 @@ try {
               }}
               onClick={() => printPaper("faculty")}
             >
-              <Download size={15} /> Download Faculty PDF
+              <Download size={15} />
+              Download Faculty PDF
             </button>
 
             <button
               className="secondary"
-              style={{ width:"100%", marginTop:9 }}
+              style={{
+                width:"100%",
+                marginTop:9
+              }}
               onClick={() => setShowAnswers(!showAnswers)}
             >
               <Eye size={14} />
-              {showAnswers ? "Hide Answers & Solutions" : "Show Answers & Solutions"}
+              {showAnswers
+                ? "Hide Answers & Solutions"
+                : "Show Answers & Solutions"
+              }
             </button>
 
             <p style={{
@@ -1413,6 +1808,8 @@ try {
           </Section>
         </div>
       </div>
+
+      {/* EXTRACTED QUESTION REVIEW */}
 
       {sourceMode === "book" && candidates.length > 0 && (
         <div className="no-print">
@@ -1428,7 +1825,10 @@ try {
               marginBottom:13
             }}>
               <input
-                style={{ ...inputStyle, maxWidth:300 }}
+                style={{
+                  ...inputStyle,
+                  maxWidth:300
+                }}
                 placeholder="Search questions or PDF name..."
                 value={searchText}
                 onChange={e => setSearchText(e.target.value)}
@@ -1436,13 +1836,23 @@ try {
 
               <button
                 className="secondary"
-                onClick={allVisibleSelected ? clearSelection : selectAllCandidates}
+                onClick={
+                  allVisibleSelected
+                    ? clearSelection
+                    : selectAllCandidates
+                }
               >
                 <CheckSquare size={14} />
-                {allVisibleSelected ? "Clear Visible" : "Select All"}
+                {allVisibleSelected
+                  ? "Clear Visible"
+                  : "Select All"
+                }
               </button>
 
-              <button className="secondary" onClick={clearSelection}>
+              <button
+                className="secondary"
+                onClick={clearSelection}
+              >
                 Clear Selection
               </button>
 
@@ -1492,14 +1902,18 @@ try {
                   </label>
 
                   <div className="candidate-meta">
-                    <span><FileText size={12} /> {q.bookName}</span>
+                    <span>
+                      <FileText size={12} /> {q.bookName}
+                    </span>
                     <span>PDF Page: {q.page}</span>
                   </div>
                 </div>
 
                 <textarea
                   value={q.question}
-                  onChange={e => updateCandidate(q.id, "question", e.target.value)}
+                  onChange={e =>
+                    updateCandidate(q.id, "question", e.target.value)
+                  }
                 />
 
                 <div className="fields" style={{ marginTop:10 }}>
@@ -1507,7 +1921,9 @@ try {
                     <input
                       style={inputStyle}
                       value={q.answer}
-                      onChange={e => updateCandidate(q.id, "answer", e.target.value)}
+                      onChange={e =>
+                        updateCandidate(q.id, "answer", e.target.value)
+                      }
                       placeholder="Enter correct answer"
                     />
                   </Field>
@@ -1517,7 +1933,13 @@ try {
                       style={inputStyle}
                       type="number"
                       value={q.marks}
-                      onChange={e => updateCandidate(q.id, "marks", Number(e.target.value))}
+                      onChange={e =>
+                        updateCandidate(
+                          q.id,
+                          "marks",
+                          Number(e.target.value)
+                        )
+                      }
                     />
                   </Field>
                 </div>
@@ -1526,7 +1948,9 @@ try {
                   <textarea
                     style={{ marginTop:10 }}
                     value={q.solution}
-                    onChange={e => updateCandidate(q.id, "solution", e.target.value)}
+                    onChange={e =>
+                      updateCandidate(q.id, "solution", e.target.value)
+                    }
                     placeholder="Enter solution without step numbering..."
                   />
                 </Field>
@@ -1535,6 +1959,8 @@ try {
           </Section>
         </div>
       )}
+
+      {/* FINAL QUESTION PAPER */}
 
       {questions.length > 0 && (
         <div
@@ -1580,7 +2006,7 @@ try {
             </div>
           </div>
 
-          {questions.map((q,i) => (
+          {questions.map((q, i) => (
             <div className="question-card" key={i}>
               <div style={{
                 display:"flex",
@@ -1590,8 +2016,13 @@ try {
                 color:"#64748b",
                 marginBottom:9
               }}>
-                <strong style={{ color:"#102B50" }}>Q{i+1}.</strong>
-                <span>{q.marks || marks} Marks · {q.difficulty || difficulty}</span>
+                <strong style={{ color:"#102B50" }}>
+                  Q{i + 1}.
+                </strong>
+
+                <span>
+                  {q.marks || marks} Marks · {q.difficulty || difficulty}
+                </span>
               </div>
 
               <div style={{
@@ -1610,9 +2041,10 @@ try {
                   marginTop:10,
                   fontSize:13
                 }}>
-                  {q.options.map((option,j) => (
+                  {q.options.map((option, j) => (
                     <div key={j}>
-                      ({String.fromCharCode(65+j)}) <MathText text={option} />
+                      ({String.fromCharCode(65 + j)}){" "}
+                      <MathText text={option} />
                     </div>
                   ))}
                 </div>
@@ -1621,8 +2053,12 @@ try {
               {showAnswers && (
                 <div className="answer-panel" style={{ fontSize:12 }}>
                   <div>
-                    <strong style={{ color:"#102B50" }}>Answer:</strong>{" "}
-                    <MathText text={q.answer || "Not provided – verify manually."} />
+                    <strong style={{ color:"#102B50" }}>
+                      Answer:
+                    </strong>{" "}
+                    <MathText
+                      text={q.answer || "Not provided – verify manually."}
+                    />
                   </div>
 
                   <div style={{
@@ -1630,20 +2066,34 @@ try {
                     whiteSpace:"pre-wrap",
                     lineHeight:1.9
                   }}>
-                    <strong style={{ color:"#102B50" }}>Solution:</strong>
+                    <strong style={{ color:"#102B50" }}>
+                      Solution:
+                    </strong>
+
                     <div style={{ marginTop:5 }}>
-                      <MathText text={q.solution || "Not provided – add solution manually."} />
+                      <MathText
+                        text={
+                          q.solution ||
+                          "Not provided – add solution manually."
+                        }
+                      />
                     </div>
                   </div>
                 </div>
               )}
 
+              {/* EDITING */}
+
               <div className="no-print" style={{ marginTop:10 }}>
-                <label style={labelStyle}>EDIT QUESTION</label>
+                <label style={labelStyle}>
+                  EDIT QUESTION
+                </label>
 
                 <textarea
                   value={q.question || ""}
-                  onChange={e => updateQuestion(i, "question", e.target.value)}
+                  onChange={e =>
+                    updateQuestion(i, "question", e.target.value)
+                  }
                 />
 
                 <div className="fields" style={{ marginTop:8 }}>
@@ -1651,7 +2101,9 @@ try {
                     <input
                       style={inputStyle}
                       value={q.answer || ""}
-                      onChange={e => updateQuestion(i, "answer", e.target.value)}
+                      onChange={e =>
+                        updateQuestion(i, "answer", e.target.value)
+                      }
                     />
                   </Field>
 
@@ -1659,7 +2111,9 @@ try {
                     <textarea
                       style={{ minHeight:90 }}
                       value={q.solution || ""}
-                      onChange={e => updateQuestion(i, "solution", e.target.value)}
+                      onChange={e =>
+                        updateQuestion(i, "solution", e.target.value)
+                      }
                     />
                   </Field>
                 </div>
@@ -1667,11 +2121,14 @@ try {
                 <button
                   className="secondary"
                   style={{ marginTop:9 }}
-                  onClick={() => setQuestions(old =>
-                    old.filter((_,j) => j !== i)
-                  )}
+                  onClick={() =>
+                    setQuestions(old =>
+                      old.filter((_, j) => j !== i)
+                    )
+                  }
                 >
-                  <Trash2 size={13} /> Remove Question
+                  <Trash2 size={13} />
+                  Remove Question
                 </button>
               </div>
 
@@ -1701,15 +2158,20 @@ try {
               className="primary"
               onClick={() => printPaper("student")}
             >
-              <Download size={15} /> Student PDF
+              <Download size={15} />
+              Student PDF
             </button>
 
             <button
               className="primary"
-              style={{ background:"#D9A441", color:"#102B50" }}
+              style={{
+                background:"#D9A441",
+                color:"#102B50"
+              }}
               onClick={() => printPaper("faculty")}
             >
-              <Download size={15} /> Faculty PDF
+              <Download size={15} />
+              Faculty PDF
             </button>
 
             <button
