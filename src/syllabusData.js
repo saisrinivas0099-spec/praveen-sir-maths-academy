@@ -1976,29 +1976,40 @@ JEE_ADVANCED: makeSyllabus([
    ===================================================== */
 
 export const getChapters = (examId) => {
-  return (SYLLABUS[examId] || []).map(item => item.chapter);
+  const chapters = SYLLABUS[examId];
+  return Array.isArray(chapters) ? chapters : [];
 };
 
 export const getTopics = (examId, chapterName) => {
-  const chapter = (SYLLABUS[examId] || []).find(
+  const chapters = SYLLABUS[examId] || [];
+
+  const chapter = chapters.find(
     item => item.chapter === chapterName
   );
 
-  return chapter ? chapter.topics.map(item => item.topic) : [];
+  return chapter && Array.isArray(chapter.topics)
+    ? chapter.topics
+    : [];
 };
 
 export const getSubtopics = (examId, chapterName, topicName) => {
-  const chapter = (SYLLABUS[examId] || []).find(
+  const chapters = SYLLABUS[examId] || [];
+
+  const chapter = chapters.find(
     item => item.chapter === chapterName
   );
 
-  if (!chapter) return [];
+  if (!chapter || !Array.isArray(chapter.topics)) {
+    return [];
+  }
 
   const topic = chapter.topics.find(
     item => item.topic === topicName
   );
 
-  return topic ? topic.subtopics : [];
+  return topic && Array.isArray(topic.subtopics)
+    ? topic.subtopics
+    : [];
 };
 
 export const getChapterData = (examId, chapterName) => {
