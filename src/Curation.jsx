@@ -73,13 +73,12 @@ function MathText({ text = "" }) {
   return (
     <span>
       {parts.map((part, i) => {
-        if (part.startsWith("$$") || part.startsWith("\\[")) {
-          return (
-            <BlockMath
-              key={i}
-              math={part.startsWith("$$") ? part.slice(2, -2) : part.slice(2, -2)}
-            />
-          );
+        if (part.startsWith("$$")) {
+          return <BlockMath key={i} math={part.slice(2, -2)} />;
+        }
+
+        if (part.startsWith("\\[")) {
+          return <BlockMath key={i} math={part.slice(2, -2)} />;
         }
 
         if (part.startsWith("$") && part.endsWith("$")) {
@@ -170,7 +169,6 @@ function Section({ title, subtitle, icon: Icon, children }) {
   );
 }
 
-/* PDF page text: preserve line structure for chapter-heading detection */
 async function getPageText(page) {
   const content = await page.getTextContent();
   const rows = new Map();
@@ -211,32 +209,26 @@ async function getOcrText(page, worker) {
 }
 
 function lineMatchesChapter(line, chapterName) {
-  const normalizedLine = normalizeText(line);
-  const normalizedChapter = normalizeText(chapterName);
+  const a = normalizeText(line);
+  const b = normalizeText(chapterName);
 
-  if (!normalizedLine || !normalizedChapter) return false;
-
-  return (
-    normalizedLine === normalizedChapter ||
-    normalizedLine.includes(normalizedChapter)
-  );
+  return !!a && !!b && (a === b || a.includes(b));
 }
 
-/*
-  Chapter heading detection:
-  - Looks near the top of each page.
-  - Matches the selected syllabus chapter title.
-  - Also recognizes numbered Chapter / Unit / Lesson headings.
-*/
 function isSelectedChapterHeading(pageText, chapterName) {
   const lines = String(pageText || "")
     .split("\n")
     .map(x => x.trim())
     .filter(Boolean);
 
-  const topLines = lines.slice(0, Math.max(15, Math.ceil(lines.length * 0.45)));
+  const topLines = lines.slice(
+    0,
+    Math.max(15, Math.ceil(lines.length * 0.45))
+  );
 
-  return topLines.some(line => lineMatchesChapter(line, chapterName));
+  return topLines.some(line =>
+    lineMatchesChapter(line, chapterName)
+  );
 }
 
 function isOtherChapterHeading(pageText, chapterName, allChapterNames) {
@@ -245,7 +237,11 @@ function isOtherChapterHeading(pageText, chapterName, allChapterNames) {
     .map(x => x.trim())
     .filter(Boolean);
 
-  const topLines = lines.slice(0, Math.max(15, Math.ceil(lines.length * 0.45)));
+  const topLines = lines.slice(
+    0,
+    Math.max(15, Math.ceil(lines.length * 0.45))
+  );
+
   const selected = normalizeText(chapterName);
 
   for (const line of topLines) {
@@ -253,7 +249,6 @@ function isOtherChapterHeading(pageText, chapterName, allChapterNames) {
 
     if (!normalizedLine) continue;
 
-    // Numbered chapter headings, e.g. CHAPTER 6, UNIT 4, LESSON 3
     const numberedHeading =
       /^(chapter|unit|lesson)\s*[-:]?\s*\d+/i.test(line);
 
@@ -261,7 +256,6 @@ function isOtherChapterHeading(pageText, chapterName, allChapterNames) {
       return true;
     }
 
-    // Other chapter titles from the selected syllabus
     for (const otherName of allChapterNames) {
       const other = normalizeText(otherName);
 
@@ -311,9 +305,7 @@ function splitQuestionCandidates(text, page, bookName) {
       }
     });
   } else {
-    const paragraphs = cleaned.split(/\n\s*\n/);
-
-    paragraphs.forEach(block => {
+    cleaned.split(/\n\s*\n/).forEach(block => {
       const value = block.trim();
 
       if (value.length > 25 && value.length < 1500) {
@@ -386,7 +378,6 @@ export default function Curation({ mode = "DPP" }) {
   );
 
   const examName = EXAMS.find(x => x.id === exam)?.name || exam;
-
   const allChapterNames = chapters.map(x => x.chapter);
 
   function updateQuestion(index, key, value) {
@@ -467,7 +458,6 @@ export default function Curation({ mode = "DPP" }) {
     }
 
     setExtracting(true);
-
     let worker = null;
 
     try {
@@ -487,15 +477,10 @@ export default function Curation({ mode = "DPP" }) {
       }).promise;
 
       const totalPages = pdf.numPages;
-
       let startPage = -1;
       let endPage = totalPages + 1;
       const pageTexts = new Map();
 
-      /*
-        Step 1: Search the complete PDF for the selected chapter heading.
-        OCR is used when the page has no readable text.
-      */
       for (let pageNo = 1; pageNo <= totalPages; pageNo++) {
         setProgress(
           `Finding "${chapter}" heading: page ${pageNo} / ${totalPages}`
@@ -543,10 +528,6 @@ export default function Curation({ mode = "DPP" }) {
         );
       }
 
-      /*
-        Step 2: Extract questions only between selected chapter heading
-        and the next chapter heading.
-      */
       const lastPage = endPage - 1;
       let found = [];
 
@@ -567,13 +548,9 @@ export default function Curation({ mode = "DPP" }) {
           pageText = await getOcrText(page, worker);
         }
 
-        const pageQuestions = splitQuestionCandidates(
-          pageText,
-          pageNo,
-          stored.name
+        found = found.concat(
+          splitQuestionCandidates(pageText, pageNo, stored.name)
         );
-
-        found = found.concat(pageQuestions);
       }
 
       if (worker) {
@@ -581,10 +558,6 @@ export default function Curation({ mode = "DPP" }) {
         worker = null;
       }
 
-      /*
-        Step 3: Topic and Subtopic are optional.
-        If neither is selected, retain all questions from this chapter.
-      */
       const filtered = found.filter(item =>
         matchesOptionalFilters(item.text, topic, subtopic)
       );
@@ -622,7 +595,7 @@ export default function Curation({ mode = "DPP" }) {
 
       if (!finalList.length) {
         setError(
-          "ఈ Chapter పరిధిలో question blocks గుర్తించబడలేదు. Scanned PDF OCR లేదా question numberingను ఒకసారి పరిశీలించండి."
+          "ఈ Chapter పరిధిలో question blocks గుర్తించబడలేదు. Scanned PDF OCR లేదా question numberingను పరిశీలించండి."
         );
       }
     } catch (err) {
@@ -644,6 +617,16 @@ export default function Curation({ mode = "DPP" }) {
         : [...old, id]
     );
   }
+
+  const filteredCandidates = candidates.filter(q =>
+    `${q.question} ${q.page} ${q.bookName}`
+      .toLowerCase()
+      .includes(searchText.toLowerCase())
+  );
+
+  const allVisibleSelected =
+    filteredCandidates.length > 0 &&
+    filteredCandidates.every(q => selectedCandidates.includes(q.id));
 
   function selectAllCandidates() {
     setSelectedCandidates(filteredCandidates.map(q => q.id));
@@ -682,9 +665,7 @@ export default function Curation({ mode = "DPP" }) {
 
     setQuestions(old => [...old, ...additions]);
     setPaperTitle(title);
-    setNotice(
-      `${selected.length} questions added to ${mode}.`
-    );
+    setNotice(`${selected.length} questions added to ${mode}.`);
     setError("");
   }
 
@@ -700,24 +681,24 @@ export default function Curation({ mode = "DPP" }) {
     setCount(mode === "DPP" ? 10 : 25);
   }
 
-  function printPaper() {
+  function printPaper(copyType = "faculty") {
     if (!questions.length) {
       setError("ముందుగా questions add/generate చేయండి.");
       return;
     }
 
-    window.print();
+    setShowAnswers(copyType === "faculty");
+
+    setTimeout(() => {
+      window.print();
+      setShowAnswers(true);
+    }, 500);
   }
 
-  const filteredCandidates = candidates.filter(q =>
-    `${q.question} ${q.page} ${q.bookName}`
-      .toLowerCase()
-      .includes(searchText.toLowerCase())
+  const totalMarks = questions.reduce(
+    (sum, q) => sum + Number(q.marks || marks),
+    0
   );
-
-  const allVisibleSelected =
-    filteredCandidates.length > 0 &&
-    filteredCandidates.every(q => selectedCandidates.includes(q.id));
 
   return (
     <div
@@ -727,17 +708,20 @@ export default function Curation({ mode = "DPP" }) {
       <style>{`
         .curation-page * { box-sizing:border-box; }
         .curation-page button { font-family:inherit; cursor:pointer; }
+
         .curation-grid {
           display:grid;
           grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);
           gap:16px;
           align-items:start;
         }
+
         .fields {
           display:grid;
           grid-template-columns:1fr 1fr;
           gap:14px;
         }
+
         .primary {
           border:0;
           background:#315ceb;
@@ -751,7 +735,12 @@ export default function Curation({ mode = "DPP" }) {
           justify-content:center;
           gap:8px;
         }
-        .primary:disabled { opacity:.55; cursor:not-allowed; }
+
+        .primary:disabled {
+          opacity:.55;
+          cursor:not-allowed;
+        }
+
         .secondary {
           border:1px solid #dce4f0;
           background:white;
@@ -765,6 +754,7 @@ export default function Curation({ mode = "DPP" }) {
           justify-content:center;
           gap:7px;
         }
+
         .mode-btn {
           flex:1;
           min-width:180px;
@@ -775,19 +765,24 @@ export default function Curation({ mode = "DPP" }) {
           color:#475569;
           text-align:left;
         }
+
         .mode-btn.active {
           border:2px solid #315ceb;
           background:#edf3ff;
           color:#2448bd;
         }
+
         .question-card {
           border:1px solid #e7edf5;
-          border-radius:12px;
+          border-left:3px solid #D9A441;
+          border-radius:10px;
           padding:15px;
           margin:12px 0;
           background:white;
           break-inside:avoid;
+          page-break-inside:avoid;
         }
+
         .question-card textarea {
           width:100%;
           min-height:85px;
@@ -798,6 +793,7 @@ export default function Curation({ mode = "DPP" }) {
           color:#172554;
           resize:vertical;
         }
+
         .notice {
           padding:12px;
           margin:12px 0;
@@ -805,6 +801,7 @@ export default function Curation({ mode = "DPP" }) {
           font-size:12px;
           line-height:1.6;
         }
+
         .candidate-meta {
           display:flex;
           align-items:center;
@@ -813,23 +810,121 @@ export default function Curation({ mode = "DPP" }) {
           color:#64748b;
           font-size:10px;
         }
+
         .candidate-meta span {
           background:#f1f5f9;
           padding:5px 8px;
           border-radius:6px;
         }
+
+        .print-banner {
+          background:#102B50;
+          color:#fff;
+          border-bottom:5px solid #D9A441;
+          padding:22px 20px 18px;
+          margin-bottom:18px;
+          -webkit-print-color-adjust:exact;
+          print-color-adjust:exact;
+        }
+
+        .print-banner .academy-name {
+          color:#F5D78E;
+          font-size:10px;
+          font-weight:800;
+          letter-spacing:1.5px;
+        }
+
+        .answer-panel {
+          margin-top:13px;
+          padding:12px 14px;
+          background:#F4F7FC;
+          border-left:3px solid #D9A441;
+          border-radius:7px;
+          line-height:1.8;
+          -webkit-print-color-adjust:exact;
+          print-color-adjust:exact;
+        }
+
+        .final-footer {
+          margin-top:24px;
+          padding-top:10px;
+          border-top:2px solid #D9A441;
+          color:#64748b;
+          font-size:9px;
+          text-align:center;
+        }
+
+        .katex-display {
+          overflow-x:auto;
+          overflow-y:hidden;
+          padding:3px 0;
+        }
+
         @media(max-width:850px) {
           .curation-grid { grid-template-columns:1fr; }
         }
+
         @media(max-width:540px) {
           .fields { grid-template-columns:1fr; }
         }
+
         @media print {
-          body { background:white !important; }
-          .no-print { display:none !important; }
-          .question-card { border:0; border-bottom:1px solid #ddd; }
-          .question-card textarea { border:0; }
-          @page { size:A4; margin:16mm; }
+          html, body {
+            background:white !important;
+          }
+
+          body {
+            -webkit-print-color-adjust:exact;
+            print-color-adjust:exact;
+          }
+
+          .no-print {
+            display:none !important;
+          }
+
+          .print-paper {
+            display:block !important;
+            border:0 !important;
+            border-radius:0 !important;
+            box-shadow:none !important;
+            padding:0 !important;
+            margin:0 !important;
+            width:100% !important;
+          }
+
+          .print-banner {
+            border-radius:0 !important;
+            margin:0 0 18px !important;
+          }
+
+          .question-card {
+            border:0 !important;
+            border-bottom:1px solid #D9E1EC !important;
+            border-left:3px solid #D9A441 !important;
+            border-radius:0 !important;
+            padding:12px 10px !important;
+            margin:0 0 10px !important;
+            break-inside:avoid;
+            page-break-inside:avoid;
+          }
+
+          .answer-panel {
+            break-inside:avoid;
+            page-break-inside:avoid;
+          }
+
+          .katex-display {
+            overflow:visible !important;
+          }
+
+          .final-footer {
+            display:block !important;
+          }
+
+          @page {
+            size:A4;
+            margin:15mm;
+          }
         }
       `}</style>
 
@@ -1089,7 +1184,7 @@ export default function Curation({ mode = "DPP" }) {
                   checked={includeSolutions}
                   onChange={e => setIncludeSolutions(e.target.checked)}
                 />
-                Generate detailed step-by-step solutions
+                Generate solutions (6–7 lines, no step numbering)
               </label>
             </Section>
           ) : (
@@ -1145,7 +1240,6 @@ export default function Curation({ mode = "DPP" }) {
                 <ScanText size={15} style={{ verticalAlign:"middle" }} />
                 {" "}PDF మొత్తం Chapter heading కోసం పరిశీలించబడుతుంది.
                 Scanned PDF అయితే English OCR ఉపయోగించబడుతుంది.
-                పెద్ద PDFs scan అవడానికి సమయం పట్టవచ్చు.
               </div>
 
               <button
@@ -1263,15 +1357,28 @@ export default function Curation({ mode = "DPP" }) {
 
           <Section
             title="Output Tools"
-            subtitle="Final paper actions."
+            subtitle="Download separate Student and Faculty copies."
             icon={Download}
           >
             <button
               className="primary"
-              style={{ width:"100%" }}
-              onClick={printPaper}
+              style={{ width:"100%", background:"#102B50" }}
+              onClick={() => printPaper("student")}
             >
-              <Download size={15} /> Print / Save as PDF
+              <Download size={15} /> Download Student PDF
+            </button>
+
+            <button
+              className="primary"
+              style={{
+                width:"100%",
+                marginTop:9,
+                background:"#F5D78E",
+                color:"#102B50"
+              }}
+              onClick={() => printPaper("faculty")}
+            >
+              <Download size={15} /> Download Faculty PDF
             </button>
 
             <button
@@ -1288,7 +1395,7 @@ export default function Curation({ mode = "DPP" }) {
               color:"#8996aa",
               lineHeight:1.6
             }}>
-              Review questions before printing. Use browser Print → Save as PDF.
+              Browser Print windowలో Save as PDF ఎంచుకోండి.
             </p>
           </Section>
         </div>
@@ -1407,7 +1514,7 @@ export default function Curation({ mode = "DPP" }) {
                     style={{ marginTop:10 }}
                     value={q.solution}
                     onChange={e => updateCandidate(q.id, "solution", e.target.value)}
-                    placeholder="Enter solution if available..."
+                    placeholder="Enter solution without step numbering..."
                   />
                 </Field>
               </div>
@@ -1427,27 +1534,36 @@ export default function Curation({ mode = "DPP" }) {
             marginTop:15
           }}
         >
-          <div style={{
-            textAlign:"center",
-            borderBottom:"2px solid #172554",
-            paddingBottom:13,
-            marginBottom:16
-          }}>
-            <h2 style={{ margin:"0 0 5px", fontSize:20 }}>
+          <div className="print-banner">
+            <div className="academy-name">
+              PRAVEEN SIR MATHS ACADEMY
+            </div>
+
+            <h2 style={{
+              margin:"9px 0 7px",
+              fontSize:22,
+              color:"#fff"
+            }}>
               {paperTitle || title}
             </h2>
 
-            <div style={{ fontSize:11, color:"#64748b" }}>
-              {examName} · {subject} · {chapter} · {topic}
+            <div style={{
+              fontSize:11,
+              color:"#E2EAF5",
+              lineHeight:1.8
+            }}>
+              {examName} · {subject} · {chapter}
+              {topic ? " · " + topic : ""}
             </div>
 
-            <div style={{ fontSize:11, marginTop:6 }}>
-              Questions: {questions.length}
+            <div style={{
+              fontSize:11,
+              marginTop:7,
+              color:"#fff"
+            }}>
+              {mode} · Questions: {questions.length}
               {" · "}
-              Marks: {questions.reduce(
-                (s,q) => s + Number(q.marks || marks),
-                0
-              )}
+              Total Marks: {totalMarks}
             </div>
           </div>
 
@@ -1461,7 +1577,7 @@ export default function Curation({ mode = "DPP" }) {
                 color:"#64748b",
                 marginBottom:9
               }}>
-                <strong>Q{i+1}.</strong>
+                <strong style={{ color:"#102B50" }}>Q{i+1}.</strong>
                 <span>{q.marks || marks} Marks · {q.difficulty || difficulty}</span>
               </div>
 
@@ -1490,21 +1606,21 @@ export default function Curation({ mode = "DPP" }) {
               )}
 
               {showAnswers && (
-                <div style={{
-                  marginTop:13,
-                  padding:11,
-                  background:"#f8fafc",
-                  borderRadius:8,
-                  fontSize:12
-                }}>
+                <div className="answer-panel" style={{ fontSize:12 }}>
                   <div>
-                    <strong>Answer:</strong> {q.answer || "Not provided – verify manually."}
+                    <strong style={{ color:"#102B50" }}>Answer:</strong>{" "}
+                    <MathText text={q.answer || "Not provided – verify manually."} />
                   </div>
+
                   <div style={{
-                    marginTop:7,
-                    whiteSpace:"pre-wrap"
+                    marginTop:8,
+                    whiteSpace:"pre-wrap",
+                    lineHeight:1.9
                   }}>
-                    <strong>Solution:</strong> {q.solution || "Not provided – add solution manually."}
+                    <strong style={{ color:"#102B50" }}>Solution:</strong>
+                    <div style={{ marginTop:5 }}>
+                      <MathText text={q.solution || "Not provided – add solution manually."} />
+                    </div>
                   </div>
                 </div>
               )}
@@ -1527,8 +1643,8 @@ export default function Curation({ mode = "DPP" }) {
                   </Field>
 
                   <Field label="SOLUTION">
-                    <input
-                      style={inputStyle}
+                    <textarea
+                      style={{ minHeight:90 }}
                       value={q.solution || ""}
                       onChange={e => updateQuestion(i, "solution", e.target.value)}
                     />
@@ -1558,14 +1674,29 @@ export default function Curation({ mode = "DPP" }) {
             </div>
           ))}
 
+          <div className="final-footer">
+            PRAVEEN SIR MATHS ACADEMY · MATHEMATICS
+          </div>
+
           <div className="no-print" style={{
             display:"flex",
             gap:9,
             flexWrap:"wrap",
             marginTop:15
           }}>
-            <button className="primary" onClick={printPaper}>
-              <Download size={15} /> Print / Save PDF
+            <button
+              className="primary"
+              onClick={() => printPaper("student")}
+            >
+              <Download size={15} /> Student PDF
+            </button>
+
+            <button
+              className="primary"
+              style={{ background:"#D9A441", color:"#102B50" }}
+              onClick={() => printPaper("faculty")}
+            >
+              <Download size={15} /> Faculty PDF
             </button>
 
             <button
