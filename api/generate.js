@@ -7,58 +7,87 @@ const MODELS = [
 ];
 
 function buildPrompt(body) {
+  const count = Math.max(1, Math.min(100, Number(body.count) || 10));
+
   return `
-You are an expert Mathematics question setter.
+You are an expert Mathematics Subject Matter Expert and examination question setter.
 
-Generate exactly 10 questions.
+Generate exactly ${count} Mathematics questions.
 
-Exam: ${body.exam || "General"}
-Subject: ${body.subject || "Mathematics"}
-Chapter: ${body.chapter}
-Topic: ${body.topic}
-Subtopic: ${body.subtopic}
-Difficulty: ${body.difficulty || "Mixed"}
-Question Type: ${body.questionType || "MCQ"}
-Marks: ${body.marks || 1}
-Title: ${body.title || "Mathematics Practice"}
-Style: ${body.sourceStyle || "Original"}
+EXAM: ${body.exam || "General"}
+SUBJECT: ${body.subject || "Mathematics"}
+MODE: ${body.mode || "DPP"}
+CHAPTER: ${body.chapter}
+TOPIC: ${body.topic || "All topics in this chapter"}
+SUBTOPIC: ${body.subtopic || "All subtopics in this topic"}
+DIFFICULTY: ${body.difficulty || "Mixed"}
+QUESTION TYPE: ${body.questionType || "MCQ"}
+MARKS: ${body.marks || 1}
+TITLE: ${body.title || "Mathematics Practice"}
+STYLE: ${body.sourceStyle || "Original"}
 
-Solutions: ${body.includeSolutions === false ? "NO" : "YES"}
+SOLUTION REQUIREMENT:
+${body.includeSolutions === false
+  ? "Do not provide solutions. Return empty solution strings."
+  : "Provide concise solutions of maximum 6 to 7 meaningful mathematical lines."}
 
-Rules:
-1. Strictly follow the selected chapter, topic and subtopic.
-2. Generate exactly 10 different questions.
-3. Use correct mathematical calculations.
-4. MCQs must have four options.
+STRICT MATHEMATICS FORMATTING:
+1. Write every mathematical expression in valid LaTeX.
+2. Use \\( ... \\) for inline equations.
+3. Use \\[ ... \\] for display equations.
+4. Never leave raw notation such as x^2, sqrt, frac, int, lim or alpha outside LaTeX delimiters.
+5. Use proper LaTeX for fractions, roots, matrices, limits, integrals, summations, vectors and Greek symbols.
+6. Put long equations on separate lines using display math delimiters.
+7. Ensure all brackets and LaTeX commands are valid.
+
+QUESTION RULES:
+1. Follow the selected chapter, topic and subtopic.
+2. Generate exactly ${count} different questions.
+3. Verify mathematical calculations and answers.
+4. MCQs must have exactly four options.
 5. Every question must have a correct answer.
-6. Give step-by-step solutions when requested.
-7. Do not invent previous-year labels.
-8. Return valid JSON only.
+6. Avoid duplicate questions.
+7. Match the selected examination level.
+8. Do not invent previous-year labels.
 
-Required JSON:
+SOLUTION RULES:
+1. Maximum 6–7 meaningful lines.
+2. Absolutely NO Step 1, Step 2 or any numbered steps.
+3. NO bullets or step labels.
+4. Show continuous mathematical working.
+5. Put each important equation on a new line.
+6. End with the final answer.
+7. Do not add unnecessary explanations.
+
+Return ONLY valid JSON in this format:
 {
   "paperTitle": "Mathematics Practice",
   "questions": [
     {
-      "question": "Question",
-      "options": ["A", "B", "C", "D"],
-      "answer": "Correct answer",
-      "solution": "Step-by-step solution",
+      "question": "Question with LaTeX delimiters",
+      "options": [
+        "Option A",
+        "Option B",
+        "Option C",
+        "Option D"
+      ],
+      "answer": "Correct answer in LaTeX",
+      "solution": "Continuous 6-7 line solution without numbering",
       "difficulty": "Medium",
       "marks": 1
     }
   ]
 }
 
-For non-MCQ questions use an empty options array.
+For non-MCQ questions, options must be [].
 `;
 }
 
 function parseJSON(value) {
   let text = String(value || "").trim()
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/i, "");
+    .replace(/^\\\`\\\`\\\`json\\s*/i, "")
+    .replace(/^\\\`\\\`\\\`\\s*/i, "")
+    .replace(/\\s*\\\`\\\`\\\`$/, "");
 
   try {
     return JSON.parse(text);
@@ -67,7 +96,7 @@ function parseJSON(value) {
     const end = text.lastIndexOf("}");
 
     if (start < 0 || end < 0) {
-      throw new Error("Invalid JSON from Gemini.");
+      throw new Error("Invalid JSON returned by Gemini.");
     }
 
     return JSON.parse(text.slice(start, end + 1));
@@ -93,7 +122,7 @@ async function callModel(model, prompt) {
             parts: [{ text: prompt }]
           }],
           generationConfig: {
-            temperature: 0.5,
+            temperature: 0.4,
             responseMimeType: "application/json",
             maxOutputTokens: 8192
           }
@@ -113,7 +142,7 @@ async function callModel(model, prompt) {
     }
 
     const generatedText = data?.candidates?.[0]?.content?.parts
-      ?.map(p => p.text || "")
+      ?.map(part => part.text || "")
       .join("");
 
     if (!generatedText) {
@@ -121,6 +150,7 @@ async function callModel(model, prompt) {
     }
 
     return parseJSON(generatedText);
+
   } finally {
     clearTimeout(timeout);
   }
@@ -148,21 +178,22 @@ export default async function handler(req, res) {
       ? JSON.parse(req.body)
       : (req.body || {});
 
-    if (!body.chapter || !body.topic || !body.subtopic) {
+    if (!body.chapter) {
       return res.status(400).json({
         success: false,
-        error: "Chapter, Topic and Subtopic are required."
+        error: "Chapter is required."
       });
     }
 
     const prompt = buildPrompt(body);
+
     let result = null;
     let selectedModel = null;
     let lastError = null;
 
     for (const model of MODELS) {
       try {
-        console.log("Trying model:", model);
+        console.log("Trying Gemini model:", model);
 
         result = await callModel(model, prompt);
         selectedModel = model;
@@ -177,7 +208,6 @@ export default async function handler(req, res) {
           message: error.message
         });
 
-        // Do not retry invalid keys, permissions or model IDs.
         if (
           error.status &&
           ![429, 500, 502, 503, 504].includes(error.status)
