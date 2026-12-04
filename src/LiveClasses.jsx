@@ -1,66 +1,62 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { FFmpeg } from "@ffmpeg/ffmpeg";
+import { toBlobURL } from "@ffmpeg/util";
 
 const STORAGE_KEY = "psma_live_classes";
 
-const styles = `
-.live-wrap{color:#172554;font-family:inherit;width:100%}
-.live-top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
-.live-heading h2{font-size:25px;margin:0 0 6px;font-weight:800}
-.live-heading p{margin:0;color:#64748b;font-size:13px}
+const css = `
+.live-wrap{width:100%;color:#172554;font-family:inherit}
+.live-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.live-header h2{font-size:25px;margin:0 0 5px;font-weight:800}
+.live-header p{font-size:13px;color:#64748b;margin:0}
 .live-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.live-tab{border:1px solid #dbeafe;background:white;color:#334155;padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:700}
-.live-tab.active{background:#1d4ed8;color:white;border-color:#1d4ed8}
-.live-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:18px}
-.live-card{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:20px;box-shadow:0 4px 15px #0f172a08;min-width:0}
-.live-card h3{font-size:16px;margin:0 0 16px;color:#172554}
-.live-field{margin-bottom:14px}
-.live-field label{display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:7px}
-.live-field input,.live-field select,.live-field textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a;font:inherit;font-size:14px;outline:none}
-.live-field input:focus,.live-field select:focus,.live-field textarea:focus{border-color:#2563eb;box-shadow:0 0 0 3px #dbeafe}
-.live-field textarea{min-height:90px;resize:vertical}
+.live-tab{padding:10px 16px;border:1px solid #dbeafe;background:white;color:#334155;border-radius:9px;font-weight:700;cursor:pointer}
+.live-tab.active{background:#1d4ed8;color:white}
+.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.live-card{background:white;border:1px solid #e2e8f0;border-radius:15px;padding:19px;min-width:0;box-shadow:0 4px 14px #0f172a08}
+.live-card h3{font-size:16px;margin:0 0 15px}
+.live-field{margin-bottom:13px}
+.live-field label{display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:6px}
+.live-field input,.live-field select,.live-field textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#172554;font:inherit;font-size:13px;outline:none}
+.live-field textarea{min-height:100px;resize:vertical;line-height:1.7}
 .live-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.live-btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.live-btn{padding:11px 15px;border:0;border-radius:9px;font-size:12px;font-weight:750;cursor:pointer}
+.live-btn:disabled{opacity:.5;cursor:not-allowed}
 .live-primary{background:#1d4ed8;color:white}
-.live-primary:hover{background:#1e40af}
 .live-secondary{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
 .live-dark{background:#172554;color:white}
 .live-danger{background:#fee2e2;color:#b91c1c}
-.live-btn:disabled{opacity:.55;cursor:not-allowed}
-.live-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
-.live-board{background:#101b35;color:white;border-radius:15px;padding:24px;min-height:280px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
-.live-board:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:28px 28px}
-.live-board-content{position:relative;z-index:1}
-.live-board small{color:#93c5fd;font-weight:700;letter-spacing:1px}
-.live-board h2{font-size:23px;color:#facc15;margin:14px 0}
-.live-board-text{font-size:19px;line-height:1.8;white-space:pre-wrap;color:#fff}
-.live-board-footer{margin-top:22px;color:#94a3b8;font-size:11px}
-.live-scene{border:1px solid #e2e8f0;border-radius:11px;padding:13px;margin-bottom:10px;cursor:pointer;background:white}
-.live-scene.selected{border:2px solid #2563eb;background:#eff6ff}
-.live-scene strong{display:block;font-size:13px;margin-bottom:5px}
-.live-scene p{font-size:12px;color:#64748b;margin:0;line-height:1.5}
-.live-status{padding:10px 12px;border-radius:9px;font-size:12px;margin:12px 0;background:#eff6ff;color:#1d4ed8}
+.live-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.live-status{padding:11px 13px;border-radius:9px;font-size:12px;margin:12px 0;background:#eff6ff;color:#1d4ed8}
 .live-status.error{background:#fef2f2;color:#b91c1c}
 .live-status.success{background:#f0fdf4;color:#15803d}
-.live-empty{text-align:center;padding:38px 15px;color:#64748b;border:1px dashed #cbd5e1;border-radius:13px}
-.live-empty b{display:block;color:#334155;margin-bottom:7px}
-.live-class-card{border:1px solid #e2e8f0;border-radius:13px;padding:16px;background:white;margin-bottom:12px}
-.live-class-card h3{margin:0 0 7px;font-size:16px}
-.live-meta{font-size:12px;color:#64748b;margin-bottom:12px}
-.live-tag{display:inline-block;background:#eff6ff;color:#1d4ed8;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:700;margin-right:5px}
-.live-player{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
-.live-progress{height:5px;background:#dbeafe;border-radius:20px;overflow:hidden;margin:12px 0}
-.live-progress span{height:100%;display:block;background:#2563eb}
-@media(max-width:800px){.live-grid{grid-template-columns:1fr}.live-row{grid-template-columns:1fr}.live-card{padding:15px}}
+.live-board{background:#101b35;color:white;border-radius:14px;padding:25px;min-height:300px;position:relative;overflow:hidden;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:30px 30px}
+.live-board small{color:#93c5fd;font-weight:800;letter-spacing:1px}
+.live-board h2{font-size:25px;color:#facc15;margin:18px 0}
+.live-board-content{font-size:20px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.live-board-footer{font-size:11px;color:#94a3b8;margin-top:25px}
+.live-scene{padding:12px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:9px;cursor:pointer;background:white}
+.live-scene.selected{border:2px solid #2563eb;background:#eff6ff}
+.live-scene strong{font-size:13px;display:block;margin-bottom:5px}
+.live-scene p{font-size:11px;color:#64748b;margin:0;line-height:1.5}
+.live-tag{display:inline-block;background:#eff6ff;color:#1d4ed8;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800}
+.live-progress{height:5px;background:#dbeafe;border-radius:20px;margin:14px 0;overflow:hidden}
+.live-progress span{display:block;height:100%;background:#2563eb}
+.live-empty{text-align:center;padding:35px;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b}
+.live-class{border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:12px}
+.live-class h3{margin:0 0 7px}
+.live-muted{font-size:12px;color:#64748b}
+.live-download{background:#f8fbff;border:1px solid #bfdbfe;padding:17px;border-radius:12px;margin-top:16px}
+.live-download h3{margin:0 0 8px}
+@media(max-width:800px){.live-grid{grid-template-columns:1fr}.live-row{grid-template-columns:1fr}.live-card{padding:14px}}
 `;
 
-const defaultScenes = [
-  {
-    heading: "Introduction",
-    narration: "Welcome to today's mathematics class.",
-    boardText: "Welcome to Mathematics Class"
-  }
-];
+const initialScenes = [{
+  heading: "Introduction",
+  narration: "Welcome to today's mathematics class.",
+  boardText: "Welcome to Mathematics Class"
+}];
 
 function readClasses() {
   try {
@@ -68,6 +64,93 @@ function readClasses() {
   } catch {
     return [];
   }
+}
+
+function safeFileName(value) {
+  return (value || "maths-class")
+    .replace(/[^a-z0-9-_]+/gi, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 70) || "maths-class";
+}
+
+function wrapCanvasText(ctx, text, maxWidth, maxLines = 12) {
+  const paragraphs = String(text || "").split("\n");
+  const lines = [];
+
+  paragraphs.forEach(paragraph => {
+    const words = paragraph.split(/\s+/);
+    let line = "";
+
+    words.forEach(word => {
+      const test = line ? `${line} ${word}` : word;
+
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    });
+
+    if (line) lines.push(line);
+  });
+
+  return lines.slice(0, maxLines);
+}
+
+function drawBoard(ctx, scene, index, total, className) {
+  const W = 1280;
+  const H = 720;
+
+  ctx.fillStyle = "#101b35";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.07)";
+  ctx.lineWidth = 1;
+
+  for (let x = 0; x < W; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+
+  for (let y = 0; y < H; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#93c5fd";
+  ctx.font = "bold 23px Arial";
+  ctx.fillText("PRAVEEN SIR MATHS ACADEMY", 65, 65);
+
+  ctx.fillStyle = "#facc15";
+  ctx.font = "bold 42px Arial";
+  ctx.fillText(String(scene.heading || "Mathematics").slice(0, 42), 65, 145);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "29px Arial";
+
+  const lines = wrapCanvasText(
+    ctx,
+    scene.boardText || scene.narration || "",
+    1130,
+    12
+  );
+
+  let y = 220;
+
+  lines.forEach(line => {
+    ctx.fillText(line, 70, y);
+    y += 43;
+  });
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "18px Arial";
+  ctx.fillText(className || "Mathematics", 65, 665);
+  ctx.fillText(`Scene ${index + 1} / ${total}`, 1090, 665);
 }
 
 export default function LiveClasses() {
@@ -78,15 +161,25 @@ export default function LiveClasses() {
   const [topic, setTopic] = useState("");
   const [language, setLanguage] = useState("English");
   const [duration, setDuration] = useState("30");
-  const [scenes, setScenes] = useState(defaultScenes);
+
+  const [scenes, setScenes] = useState(initialScenes);
   const [activeScene, setActiveScene] = useState(0);
   const [classes, setClasses] = useState([]);
+
   const [loading, setLoading] = useState(false);
   const [voiceLoading, setVoiceLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
+
   const [audioUrl, setAudioUrl] = useState("");
-  const [playing, setPlaying] = useState(false);
+  const [browserSpeaking, setBrowserSpeaking] = useState(false);
+
+  const [exportStatus, setExportStatus] = useState("");
+  const [exportProgress, setExportProgress] = useState(0);
+
+  const ffmpegRef = useRef(null);
 
   useEffect(() => {
     setClasses(readClasses());
@@ -94,22 +187,22 @@ export default function LiveClasses() {
 
   useEffect(() => {
     return () => {
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      if (audioUrl && audioUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(audioUrl);
+      }
     };
   }, [audioUrl]);
 
-  const notify = (text, type = "success") => {
+  function notify(text, type = "success") {
     setMessage(text);
     setMessageType(type);
-  };
+  }
 
-  const updateScene = (index, key, value) => {
-    setScenes(old =>
-      old.map((scene, i) =>
-        i === index ? { ...scene, [key]: value } : scene
-      )
-    );
-  };
+  function updateScene(index, key, value) {
+    setScenes(old => old.map((scene, i) =>
+      i === index ? { ...scene, [key]: value } : scene
+    ));
+  }
 
   async function generateLesson() {
     if (!topic.trim()) {
@@ -146,7 +239,7 @@ export default function LiveClasses() {
           : [];
 
       if (!generated.length) {
-        throw new Error("AI response lo scenes levu. API response check cheyyandi.");
+        throw new Error("AI response lo lesson scenes levu.");
       }
 
       const formatted = generated.map((scene, index) => ({
@@ -158,22 +251,20 @@ export default function LiveClasses() {
       setScenes(formatted);
       setActiveScene(0);
       setTitle(title || `${topic} - ${className}`);
-      notify("Lesson successfully generated!", "success");
+      setAudioUrl("");
+      notify("AI lesson generated successfully!");
     } catch (error) {
-      notify(error.message || "Unable to generate lesson.", "error");
+      notify(error.message || "Lesson generation failed.", "error");
     } finally {
       setLoading(false);
     }
   }
 
   async function generateVoice() {
-    const narration = scenes
-      .map(scene => scene.narration)
-      .filter(Boolean)
-      .join("\n\n");
+    const narration = scenes.map(s => s.narration).filter(Boolean).join("\n\n");
 
     if (!narration.trim()) {
-      notify("First generate or enter lesson narration.", "error");
+      notify("First create lesson narration.", "error");
       return;
     }
 
@@ -184,50 +275,46 @@ export default function LiveClasses() {
       const response = await fetch("/api/ai-voice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: narration,
-          language
-        })
+        body: JSON.stringify({ text: narration, language })
       });
 
       if (!response.ok) {
-        let errorMessage = "AI voice generation failed.";
+        let error = "AI voice generation failed.";
         try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorData.message || errorMessage;
+          const data = await response.json();
+          error = data.error || data.message || error;
         } catch {}
-        throw new Error(errorMessage);
+        throw new Error(error);
       }
 
-      const contentType = response.headers.get("content-type") || "";
-      if (contentType.includes("application/json")) {
+      const type = response.headers.get("content-type") || "";
+
+      if (type.includes("application/json")) {
         const data = await response.json();
-        if (data.audioUrl) {
-          setAudioUrl(data.audioUrl);
-          notify("Voice generated successfully!", "success");
-          return;
+
+        if (!data.audioUrl) {
+          throw new Error(data.error || "Audio URL not found.");
         }
-        throw new Error(data.error || "Audio data not found in API response.");
+
+        setAudioUrl(data.audioUrl);
+      } else {
+        const blob = await response.blob();
+
+        if (!blob.size) throw new Error("Empty audio response.");
+
+        setAudioUrl(URL.createObjectURL(blob));
       }
 
-      const blob = await response.blob();
-      if (!blob.size) throw new Error("Received empty audio file.");
-
-      const url = URL.createObjectURL(blob);
-      setAudioUrl(url);
-      notify("AI voice generated successfully!", "success");
+      notify("AI voice generated successfully!");
     } catch (error) {
-      notify(error.message + " Browser voice option use cheyyandi.", "error");
+      notify(error.message, "error");
     } finally {
       setVoiceLoading(false);
     }
   }
 
   function browserVoice() {
-    const narration = scenes
-      .map(scene => scene.narration)
-      .filter(Boolean)
-      .join(". ");
+    const narration = scenes.map(s => s.narration).filter(Boolean).join(". ");
 
     if (!narration.trim()) {
       notify("Narration is empty.", "error");
@@ -235,32 +322,37 @@ export default function LiveClasses() {
     }
 
     if (!("speechSynthesis" in window)) {
-      notify("Browser voice is not supported in this browser.", "error");
+      notify("Browser voice not supported.", "error");
       return;
     }
 
     window.speechSynthesis.cancel();
+
     const utterance = new SpeechSynthesisUtterance(narration);
     utterance.lang = language === "Telugu" ? "te-IN" : "en-IN";
     utterance.rate = 0.9;
-    utterance.onstart = () => setPlaying(true);
-    utterance.onend = () => setPlaying(false);
-    utterance.onerror = () => setPlaying(false);
+
+    utterance.onstart = () => setBrowserSpeaking(true);
+    utterance.onend = () => setBrowserSpeaking(false);
+    utterance.onerror = () => setBrowserSpeaking(false);
+
     window.speechSynthesis.speak(utterance);
   }
 
   function stopVoice() {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    setPlaying(false);
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setBrowserSpeaking(false);
   }
 
   function publishClass() {
     if (!topic.trim() || !scenes.length) {
-      notify("Please generate a lesson before publishing.", "error");
+      notify("Please create a lesson first.", "error");
       return;
     }
 
-    const newClass = {
+    const item = {
       id: Date.now(),
       title: title.trim() || `${topic} - ${className}`,
       topic,
@@ -272,17 +364,17 @@ export default function LiveClasses() {
       publishedAt: new Date().toISOString()
     };
 
-    const updated = [newClass, ...readClasses()];
+    const updated = [item, ...readClasses()];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     setClasses(updated);
-    notify("Class published to Student Library on this browser!", "success");
+    notify("Class saved in this browser's Student Library.");
   }
 
   function deleteClass(id) {
     const updated = readClasses().filter(item => item.id !== id);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     setClasses(updated);
-    notify("Class deleted.", "success");
+    notify("Class deleted.");
   }
 
   function addScene() {
@@ -294,6 +386,7 @@ export default function LiveClasses() {
         boardText: ""
       }
     ];
+
     setScenes(next);
     setActiveScene(next.length - 1);
   }
@@ -303,21 +396,254 @@ export default function LiveClasses() {
       notify("At least one scene is required.", "error");
       return;
     }
-    const updated = scenes.filter((_, i) => i !== index);
-    setScenes(updated);
-    setActiveScene(Math.max(0, Math.min(index, updated.length - 1)));
+
+    const next = scenes.filter((_, i) => i !== index);
+    setScenes(next);
+    setActiveScene(Math.min(index, next.length - 1));
+  }
+
+  async function loadFFmpeg() {
+    if (ffmpegRef.current) return ffmpegRef.current;
+
+    setExportStatus("Loading MP4 converter for the first time...");
+
+    const ffmpeg = new FFmpeg();
+
+    ffmpeg.on("progress", ({ progress }) => {
+      setExportProgress(Math.max(0, Math.min(100, Math.round(progress * 100))));
+    });
+
+    const baseURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm";
+
+    await ffmpeg.load({
+      coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
+      wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm")
+    });
+
+    ffmpegRef.current = ffmpeg;
+    return ffmpeg;
+  }
+
+  async function downloadMP4() {
+    if (!scenes.length) {
+      notify("Create a lesson before downloading.", "error");
+      return;
+    }
+
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+      notify("Please use the latest desktop Chrome browser.", "error");
+      return;
+    }
+
+    setExporting(true);
+    setExportProgress(0);
+    setExportStatus("Preparing your video...");
+
+    let recorder = null;
+    let stream = null;
+    let audioElement = null;
+    let audioStream = null;
+    let recordingPromise = null;
+
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1280;
+      canvas.height = 720;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas is not available.");
+
+      const sceneWeights = scenes.map(scene => {
+        const words = (scene.narration || "").trim().split(/\s+/).filter(Boolean).length;
+        return Math.max(4, words / 2.4);
+      });
+
+      const totalWeight = sceneWeights.reduce((a, b) => a + b, 0);
+      let totalDuration = totalWeight;
+
+      if (audioUrl) {
+        audioElement = new Audio(audioUrl);
+        audioElement.preload = "auto";
+
+        await new Promise((resolve, reject) => {
+          audioElement.onloadedmetadata = resolve;
+          audioElement.onerror = () => reject(new Error("Could not load generated audio."));
+          audioElement.load();
+        });
+
+        if (Number.isFinite(audioElement.duration) && audioElement.duration > 0) {
+          totalDuration = audioElement.duration;
+        }
+      }
+
+      const sceneDurations = sceneWeights.map(
+        weight => totalDuration * weight / totalWeight
+      );
+
+      stream = canvas.captureStream(30);
+
+      if (audioElement && typeof audioElement.captureStream === "function") {
+        audioStream = audioElement.captureStream();
+
+        audioStream.getAudioTracks().forEach(track => {
+          stream.addTrack(track);
+        });
+      }
+
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : "video/webm";
+
+      const chunks = [];
+
+      recorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: 4500000
+      });
+
+      recordingPromise = new Promise((resolve, reject) => {
+        recorder.ondataavailable = event => {
+          if (event.data && event.data.size) chunks.push(event.data);
+        };
+        recorder.onerror = () => reject(new Error("Browser video recording failed."));
+        recorder.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
+      });
+
+      recorder.start(1000);
+
+      if (audioElement) {
+        await audioElement.play();
+      }
+
+      const startedAt = performance.now();
+      let sceneIndex = 0;
+      let sceneStartedAt = 0;
+
+      await new Promise(resolve => {
+        function render(now) {
+          const elapsed = (now - startedAt) / 1000;
+
+          while (
+            sceneIndex < sceneDurations.length - 1 &&
+            elapsed >= sceneStartedAt + sceneDurations[sceneIndex]
+          ) {
+            sceneStartedAt += sceneDurations[sceneIndex];
+            sceneIndex += 1;
+          }
+
+          drawBoard(ctx, scenes[sceneIndex], sceneIndex, scenes.length, className);
+
+          setExportStatus(
+            `Creating video: Scene ${sceneIndex + 1} of ${scenes.length}`
+          );
+
+          if (elapsed < totalDuration) {
+            requestAnimationFrame(render);
+          } else {
+            resolve();
+          }
+        }
+
+        requestAnimationFrame(render);
+      });
+
+      if (audioElement) audioElement.pause();
+
+      recorder.stop();
+
+      const webmBlob = await recordingPromise;
+
+      if (!webmBlob.size) {
+        throw new Error("Video recording produced an empty file.");
+      }
+
+      setExportStatus("Converting WebM to MP4...");
+
+      const ffmpeg = await loadFFmpeg();
+
+      await ffmpeg.writeFile(
+        "input.webm",
+        new Uint8Array(await webmBlob.arrayBuffer())
+      );
+
+      const hasAudio = stream.getAudioTracks().length > 0;
+
+      const args = [
+        "-i", "input.webm",
+        "-c:v", "libx264",
+        "-preset", "ultrafast",
+        "-crf", "25",
+        "-pix_fmt", "yuv420p"
+      ];
+
+      if (hasAudio) {
+        args.push("-c:a", "aac", "-b:a", "128k", "-shortest");
+      } else {
+        args.push("-an");
+      }
+
+      args.push("-movflags", "+faststart", "output.mp4");
+
+      await ffmpeg.exec(args);
+
+      const output = await ffmpeg.readFile("output.mp4");
+      const mp4Blob = new Blob([output], { type: "video/mp4" });
+
+      if (!mp4Blob.size) {
+        throw new Error("MP4 conversion returned an empty file.");
+      }
+
+      const url = URL.createObjectURL(mp4Blob);
+      const anchor = document.createElement("a");
+
+      anchor.href = url;
+      anchor.download = `${safeFileName(title || topic)}.mp4`;
+
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+
+      setExportStatus("MP4 download started successfully!");
+      setExportProgress(100);
+
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+      try {
+        await ffmpeg.deleteFile("input.webm");
+        await ffmpeg.deleteFile("output.mp4");
+      } catch {}
+    } catch (error) {
+      console.error("MP4 export error:", error);
+      setExportStatus(error.message || "MP4 export failed.");
+    } finally {
+      if (recorder && recorder.state !== "inactive") {
+        try {
+          recorder.stop();
+        } catch {}
+      }
+
+      if (audioElement) {
+        audioElement.pause();
+        audioElement.src = "";
+      }
+
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      if (audioStream) audioStream.getTracks().forEach(track => track.stop());
+
+      setExporting(false);
+    }
   }
 
   const currentScene = scenes[activeScene] || scenes[0];
 
   return (
     <div className="live-wrap">
-      <style>{styles}</style>
+      <style>{css}</style>
 
-      <div className="live-top">
-        <div className="live-heading">
+      <div className="live-header">
+        <div>
           <h2>Live Classes</h2>
-          <p>AI-powered Mathematics teaching studio</p>
+          <p>AI-powered Mathematics Video Class Creator</p>
         </div>
         <span className="live-tag">PRAVEEN SIR MATHS ACADEMY</span>
       </div>
@@ -349,11 +675,11 @@ export default function LiveClasses() {
       {tab === "teacher" ? (
         <>
           <div className="live-grid">
-            <div className="live-card">
-              <h3>🎓 Create AI Live Class</h3>
+            <section className="live-card">
+              <h3>🎓 Create Mathematics Video Class</h3>
 
               <div className="live-field">
-                <label>Class Title</label>
+                <label>Video Class Title</label>
                 <input
                   value={title}
                   onChange={e => setTitle(e.target.value)}
@@ -370,6 +696,7 @@ export default function LiveClasses() {
                     <option>Other</option>
                   </select>
                 </div>
+
                 <div className="live-field">
                   <label>Class / Batch</label>
                   <select value={className} onChange={e => setClassName(e.target.value)}>
@@ -389,7 +716,7 @@ export default function LiveClasses() {
                 <input
                   value={topic}
                   onChange={e => setTopic(e.target.value)}
-                  placeholder="Enter topic, e.g. Sets and Subsets"
+                  placeholder="Example: Sets and Subsets"
                 />
               </div>
 
@@ -401,8 +728,9 @@ export default function LiveClasses() {
                     <option>Telugu</option>
                   </select>
                 </div>
+
                 <div className="live-field">
-                  <label>Duration (minutes)</label>
+                  <label>Duration</label>
                   <select value={duration} onChange={e => setDuration(e.target.value)}>
                     <option value="10">10 Minutes</option>
                     <option value="20">20 Minutes</option>
@@ -419,34 +747,35 @@ export default function LiveClasses() {
                 onClick={generateLesson}
                 disabled={loading}
               >
-                {loading ? "Generating Lesson..." : "✨ Generate Lesson with AI"}
+                {loading ? "Generating..." : "✨ Generate Lesson with AI"}
               </button>
 
               <div style={{ marginTop: 22 }}>
                 <h3>🎙️ AI Voice Studio</h3>
-                <p style={{ fontSize: 12, color: "#64748b", lineHeight: 1.6 }}>
-                  Generate narration audio using the AI voice API or use your browser's built-in voice.
-                </p>
                 <div className="live-actions">
                   <button
                     className="live-btn live-primary"
                     onClick={generateVoice}
                     disabled={voiceLoading}
                   >
-                    {voiceLoading ? "Generating..." : "Generate AI Voice"}
+                    {voiceLoading ? "Generating Voice..." : "Generate AI Voice"}
                   </button>
+
                   <button className="live-btn live-secondary" onClick={browserVoice}>
-                    Browser Voice Preview
+                    {browserSpeaking ? "Playing..." : "Browser Voice Preview"}
                   </button>
+
                   <button className="live-btn live-danger" onClick={stopVoice}>
-                    Stop Voice
+                    Stop
                   </button>
                 </div>
 
                 {audioUrl && (
-                  <div style={{ marginTop: 14 }}>
-                    <audio controls src={audioUrl} style={{ width: "100%" }} />
-                  </div>
+                  <audio
+                    controls
+                    src={audioUrl}
+                    style={{ width: "100%", marginTop: 12 }}
+                  />
                 )}
               </div>
 
@@ -455,39 +784,70 @@ export default function LiveClasses() {
                   Publish to Student Library
                 </button>
               </div>
-            </div>
 
-            <div className="live-card">
+              <div className="live-download">
+                <h3>🎬 Download Video as MP4</h3>
+                <p className="live-muted">
+                  Create a 720p video from your lesson slides. Generated AI voice can be included.
+                </p>
+
+                <button
+                  className="live-btn live-primary"
+                  style={{ width: "100%", marginTop: 8 }}
+                  onClick={downloadMP4}
+                  disabled={exporting || !scenes.length}
+                >
+                  {exporting ? "Creating MP4..." : "⬇ Download MP4 Video"}
+                </button>
+
+                {exportStatus && (
+                  <div className="live-status" style={{ marginBottom: 0 }}>
+                    {exportStatus}
+                    {exporting && (
+                      <div className="live-progress">
+                        <span style={{ width: `${exportProgress}%` }} />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <p className="live-muted" style={{ marginBottom: 0, marginTop: 10 }}>
+                  First use downloads the browser video converter. Conversion may take time and memory.
+                </p>
+              </div>
+            </section>
+
+            <section className="live-card">
               <h3>🖥️ Digital Board Preview</h3>
 
               <div className="live-board">
+                <small>PRAVEEN SIR MATHS ACADEMY</small>
+                <h2>{currentScene?.heading || "Lesson Preview"}</h2>
                 <div className="live-board-content">
-                  <small>PRAVEEN SIR MATHS ACADEMY</small>
-                  <h2>{currentScene?.heading || "Lesson Preview"}</h2>
-                  <div className="live-board-text">
-                    {currentScene?.boardText || "Your digital board content will appear here."}
-                  </div>
-                  <div className="live-board-footer">
-                    MATHEMATICS • {className}
-                  </div>
+                  {currentScene?.boardText || "Your digital board content will appear here."}
+                </div>
+                <div className="live-board-footer">
+                  {subject} • {className}
                 </div>
               </div>
 
-              <div className="live-player">
+              <div className="live-actions" style={{ alignItems: "center" }}>
                 <button
                   className="live-btn live-secondary"
-                  onClick={() => setActiveScene(Math.max(0, activeScene - 1))}
                   disabled={activeScene === 0}
+                  onClick={() => setActiveScene(v => Math.max(0, v - 1))}
                 >
                   ← Previous
                 </button>
-                <span style={{ fontSize: 12, color: "#64748b" }}>
+
+                <span className="live-muted">
                   Scene {activeScene + 1} / {scenes.length}
                 </span>
+
                 <button
                   className="live-btn live-primary"
-                  onClick={() => setActiveScene(Math.min(scenes.length - 1, activeScene + 1))}
-                  disabled={activeScene === scenes.length - 1}
+                  disabled={activeScene >= scenes.length - 1}
+                  onClick={() => setActiveScene(v => Math.min(scenes.length - 1, v + 1))}
                 >
                   Next →
                 </button>
@@ -496,16 +856,14 @@ export default function LiveClasses() {
               <div className="live-progress">
                 <span style={{ width: `${((activeScene + 1) / scenes.length) * 100}%` }} />
               </div>
-            </div>
+            </section>
           </div>
 
-          <div className="live-card" style={{ marginTop: 18 }}>
-            <div className="live-top" style={{ marginBottom: 14 }}>
+          <section className="live-card" style={{ marginTop: 18 }}>
+            <div className="live-header">
               <div>
-                <h3 style={{ marginBottom: 5 }}>📚 Lesson Scenes & Board Editor</h3>
-                <p style={{ fontSize: 12, color: "#64748b", margin: 0 }}>
-                  Edit headings, narration and digital board content.
-                </p>
+                <h3 style={{ marginBottom: 5 }}>📚 Lesson Scene Editor</h3>
+                <p>Edit board content and teacher narration.</p>
               </div>
               <button className="live-btn live-secondary" onClick={addScene}>
                 + Add Scene
@@ -520,8 +878,8 @@ export default function LiveClasses() {
                     className={`live-scene ${activeScene === index ? "selected" : ""}`}
                     onClick={() => setActiveScene(index)}
                   >
-                    <strong>{index + 1}. {scene.heading || `Scene ${index + 1}`}</strong>
-                    <p>{scene.narration?.slice(0, 110) || "No narration added yet."}</p>
+                    <strong>{index + 1}. {scene.heading}</strong>
+                    <p>{scene.narration?.slice(0, 120) || "No narration"}</p>
                     <button
                       className="live-btn live-danger"
                       style={{ marginTop: 9, padding: "6px 10px" }}
@@ -544,35 +902,35 @@ export default function LiveClasses() {
                     onChange={e => updateScene(activeScene, "heading", e.target.value)}
                   />
                 </div>
+
                 <div className="live-field">
                   <label>Teacher Narration</label>
                   <textarea
                     value={currentScene?.narration || ""}
                     onChange={e => updateScene(activeScene, "narration", e.target.value)}
-                    placeholder="Enter what the teacher should explain..."
+                    placeholder="Teacher explanation..."
                   />
                 </div>
+
                 <div className="live-field">
                   <label>Digital Board Content</label>
                   <textarea
                     value={currentScene?.boardText || ""}
                     onChange={e => updateScene(activeScene, "boardText", e.target.value)}
-                    placeholder="Enter formulas, definitions and examples..."
-                    style={{ minHeight: 130 }}
+                    placeholder="Enter definitions, examples and formulas..."
+                    style={{ minHeight: 140 }}
                   />
                 </div>
               </div>
             </div>
-          </div>
+          </section>
         </>
       ) : (
-        <div className="live-card">
-          <div className="live-top">
+        <section className="live-card">
+          <div className="live-header">
             <div>
-              <h3 style={{ margin: 0 }}>🎓 Student Class Library</h3>
-              <p style={{ color: "#64748b", fontSize: 12, margin: "6px 0 0" }}>
-                Published lessons available in this browser.
-              </p>
+              <h3>🎓 Student Library</h3>
+              <p>Classes published in this browser.</p>
             </div>
             <button
               className="live-btn live-secondary"
@@ -584,8 +942,8 @@ export default function LiveClasses() {
 
           {classes.length === 0 ? (
             <div className="live-empty">
-              <b>No classes published yet</b>
-              Teacher/Admin publish chesina classes ikkada display avutayi.
+              <strong>No published classes yet</strong>
+              <p>Teacher/Admin publish chesina classes ikkada display avutayi.</p>
             </div>
           ) : (
             classes.map(item => (
@@ -596,71 +954,74 @@ export default function LiveClasses() {
               />
             ))
           )}
-        </div>
+        </section>
       )}
     </div>
   );
 }
 
 function StudentClass({ item, onDelete }) {
-  const [sceneIndex, setSceneIndex] = useState(0);
+  const [index, setIndex] = useState(0);
   const scenes = item.scenes || [];
-  const scene = scenes[sceneIndex];
+  const scene = scenes[index];
 
   return (
-    <div className="live-class-card">
+    <div className="live-class">
       <h3>{item.title}</h3>
-      <div className="live-meta">
+      <p className="live-muted">
         {item.subject} • {item.className} • {item.duration} minutes
-      </div>
-      <div>
-        <span className="live-tag">{item.language}</span>
-        <span className="live-tag">{scenes.length} Scenes</span>
-      </div>
+      </p>
+
+      <span className="live-tag">{item.language}</span>
+      <span className="live-tag">{scenes.length} Scenes</span>
 
       {scene && (
         <>
-          <div className="live-board" style={{ marginTop: 15, minHeight: 190 }}>
-            <div className="live-board-content">
-              <small>PRAVEEN SIR MATHS ACADEMY</small>
-              <h2>{scene.heading}</h2>
-              <div className="live-board-text">{scene.boardText}</div>
-            </div>
+          <div className="live-board" style={{ marginTop: 14 }}>
+            <small>PRAVEEN SIR MATHS ACADEMY</small>
+            <h2>{scene.heading}</h2>
+            <div className="live-board-content">{scene.boardText}</div>
           </div>
 
-          <div className="live-field" style={{ marginTop: 14 }}>
-            <label>Teacher Explanation</label>
-            <div style={{ fontSize: 14, lineHeight: 1.8, color: "#334155", whiteSpace: "pre-wrap" }}>
+          <div style={{ marginTop: 14 }}>
+            <strong style={{ fontSize: 12 }}>Teacher Explanation</strong>
+            <p style={{ fontSize: 14, lineHeight: 1.8, whiteSpace: "pre-wrap" }}>
               {scene.narration}
-            </div>
+            </p>
           </div>
 
-          <div className="live-player">
+          <div className="live-actions">
             <button
               className="live-btn live-secondary"
-              disabled={sceneIndex === 0}
-              onClick={() => setSceneIndex(v => v - 1)}
+              disabled={index === 0}
+              onClick={() => setIndex(v => v - 1)}
             >
               ← Previous
             </button>
-            <span style={{ fontSize: 12, color: "#64748b" }}>
-              {sceneIndex + 1} / {scenes.length}
+
+            <span className="live-muted">
+              {index + 1} / {scenes.length}
             </span>
+
             <button
               className="live-btn live-primary"
-              disabled={sceneIndex >= scenes.length - 1}
-              onClick={() => setSceneIndex(v => v + 1)}
+              disabled={index >= scenes.length - 1}
+              onClick={() => setIndex(v => v + 1)}
             >
               Next →
             </button>
+
             <button
               className="live-btn live-secondary"
               onClick={() => {
                 if (!("speechSynthesis" in window)) return;
+
                 window.speechSynthesis.cancel();
+
                 const speech = new SpeechSynthesisUtterance(scene.narration || "");
                 speech.lang = item.language === "Telugu" ? "te-IN" : "en-IN";
                 speech.rate = 0.9;
+
                 window.speechSynthesis.speak(speech);
               }}
             >
@@ -678,4 +1039,3 @@ function StudentClass({ item, onDelete }) {
     </div>
   );
 }
-
