@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import Curation from "./Curation.jsx";
+import LiveClasses from "./LiveClasses.jsx";
 
 const menu = [
   { name: "Dashboard", icon: LayoutDashboard },
@@ -74,7 +75,7 @@ export default function TeacherDashboard() {
     "Test Curation": "Test Curation Studio",
     "My Courses": "My Courses",
     "Question Bank": "Question Bank",
-    "Live Classes": "Live Classes",
+    "Live Classes": "AI Video Classroom",
     Students: "Students",
     Schedule: "Class Schedule",
     Performance: "Performance Analytics",
@@ -593,7 +594,6 @@ export default function TeacherDashboard() {
       </aside>
 
       <main className="td-main">
-
         <div className="td-top">
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <button
@@ -750,8 +750,8 @@ export default function TeacherDashboard() {
                         <Video size={19} />
                       </div>
                       <div>
-                        <strong>Schedule Class</strong>
-                        <small>Plan your live sessions</small>
+                        <strong>AI Video Classes</strong>
+                        <small>Create narrated Mathematics lessons</small>
                       </div>
                     </button>
                   </div>
@@ -869,6 +869,10 @@ export default function TeacherDashboard() {
         ) : active === "Test Curation" ? (
           <div style={{ marginTop: 24 }}>
             <Curation key="test-curation" mode="Test" />
+          </div>
+        ) : active === "Live Classes" ? (
+          <div style={{ marginTop: 24 }}>
+            <LiveClasses />
           </div>
         ) : (
           <section className="td-card" style={{ marginTop: 24 }}>
