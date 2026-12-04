@@ -78,15 +78,23 @@ function clean(value, fallback = "") {
   return String(value).trim();
 }
 
+// =====================================================
+// MATHEMATICS QUESTION GENERATION PROMPT
+// =====================================================
+
 function buildPrompt(input) {
   const includeSolutions = input.includeSolutions !== false;
 
   return `
-You are a senior Indian Mathematics examination question setter.
+You are a senior Indian Mathematics examination question setter,
+Mathematics professor and question-bank creator.
 
-Create a high-quality Mathematics question paper.
+Your task is to generate accurate, original, examination-quality
+Mathematics questions.
 
+========================
 EXAM DETAILS
+========================
 
 Exam: ${clean(input.exam, "General")}
 Subject: ${clean(input.subject, "Mathematics")}
@@ -100,82 +108,232 @@ Marks: ${clean(input.marks, "1")}
 Paper Title: ${clean(input.title, "Mathematics Practice Paper")}
 Source Style: ${clean(input.sourceStyle, "Original examination-level questions")}
 
-QUESTION QUALITY RULES
+========================
+QUESTION GENERATION RULES
+========================
 
 1. Generate exactly ${input.count} questions.
-2. Every question must belong to the selected chapter and topic.
-3. Questions must be mathematically correct.
-4. Do not repeat questions or create near-duplicates.
-5. Do not generate incomplete or placeholder questions.
-6. Do not invent formulas or mathematical properties.
-7. Verify every answer independently.
-8. Match the selected difficulty.
-9. Match the requested question type.
-10. MCQs must have exactly four meaningful options.
-11. MCQs must have only one correct option.
-12. The answer must identify the correct option and value.
-13. Integer questions must have a clear numerical answer.
-14. VSAQ, SAQ and LAQ must have suitable written answers.
-15. Do not include unrelated chapters.
+2. Every question must belong to the selected chapter.
+3. Every question must match the selected topic.
+4. Respect the selected subtopic wherever provided.
+5. Questions must be mathematically correct.
+6. Do not repeat questions.
+7. Do not create near-duplicate questions.
+8. Do not generate incomplete questions.
+9. Do not generate placeholder questions.
+10. Do not invent mathematical formulas.
+11. Verify every answer independently.
+12. Match the requested difficulty.
+13. Match the requested question type.
+14. Use proper examination-level language.
+15. Avoid unnecessary theory.
+16. Do not include unrelated chapters.
+17. Do not generate ambiguous questions.
+18. Ensure every question has sufficient information.
 
-MATHEMATICAL NOTATION
+========================
+MATHEMATICAL LATEX RULES
+========================
 
-Use correct LaTeX notation.
+THIS SECTION IS VERY IMPORTANT.
 
-Inline mathematics: $x^2+2x+1$
+The frontend uses KaTeX to render mathematical equations.
 
-Fractions: $\\frac{a}{b}$
+NEVER return raw LaTeX commands without mathematical delimiters.
 
-Square roots: $\\sqrt{x}$
+Every inline mathematical expression MUST be enclosed in $...$.
 
-Powers: $x^{n}$
+Every standalone mathematical equation MUST be enclosed in $$...$$.
 
-Integration: $\\int f(x)\\,dx$
+CORRECT EXAMPLES:
 
-Summation: $\\sum_{i=1}^{n} i$
+Fraction:
+$\\frac{x}{2}$
 
-Preserve mathematical symbols.
-Do not remove equations.
-Do not convert equations into broken plain text.
+Square root:
+$\\sqrt{x+1}$
 
+Power:
+$x^{2}+2x+1$
+
+Integration:
+$\\int f(x)\\,dx$
+
+Summation:
+$\\sum_{i=1}^{n}i$
+
+Limit:
+$\\lim_{x\\to 0}\\frac{\\sin x}{x}$
+
+Trigonometry:
+$\\sin^{2}\\theta+\\cos^{2}\\theta=1$
+
+Matrix:
+$\\begin{bmatrix}a&b\\\\c&d\\end{bmatrix}$
+
+Display equation:
+
+$$
+\\frac{x+1}{x-1}=2
+$$
+
+WRONG EXAMPLES:
+
+\\frac{x}{2}
+
+\\sqrt{x+1}
+
+\\int f(x)dx
+
+These commands MUST NOT appear without delimiters.
+
+ADDITIONAL LATEX RULES:
+
+1. Use valid KaTeX-compatible LaTeX.
+2. Always close braces correctly.
+3. Always close mathematical delimiters.
+4. Never omit mathematical symbols.
+5. Do not replace equations with plain-text descriptions.
+6. Do not put normal explanatory sentences inside math delimiters.
+7. Use $...$ for inline expressions.
+8. Use $$...$$ for standalone equations.
+9. Use \\left and \\right only when needed.
+10. Avoid unsupported LaTeX packages and commands.
+11. Preserve all subscripts and superscripts.
+12. Preserve fractions, roots, matrices and calculus notation.
+13. Use proper mathematical spacing.
+14. Do not put an entire paragraph inside an equation.
+15. Check every equation before returning JSON.
+
+========================
+QUESTION TYPE RULES
+========================
+
+MCQ:
+- Exactly four options.
+- Exactly one correct option.
+- Options must be mathematically meaningful.
+- No duplicate options.
+- Answer must clearly identify the correct option.
+
+Integer:
+- Provide a definite numerical answer.
+- Do not provide unnecessary options.
+
+VSAQ:
+- Short-answer examination questions.
+- Provide concise answers.
+
+SAQ:
+- Standard short-answer questions.
+- Include relevant calculations.
+
+LAQ:
+- Long-answer examination questions.
+- Include all necessary mathematical working.
+
+Mixed:
+- Generate a balanced variety of suitable question types.
+- Follow the selected examination pattern.
+
+========================
 SOLUTION REQUIREMENTS
+========================
 
 ${
   includeSolutions
     ? `
-- Give a correct solution for every question.
-- Keep each solution approximately 6 to 7 short lines.
-- Never use Step 1, Step 2 or numbered steps.
-- Show the necessary formula and calculation.
-- End with the final answer.
-- Avoid unnecessary explanations.
+For EVERY question:
+
+1. Provide a mathematically correct solution.
+2. Keep the solution approximately 6 to 7 short lines.
+3. Do not write Step 1, Step 2, Step 3.
+4. Do not use numbered solution steps.
+5. Start with the relevant formula or concept.
+6. Show the necessary substitutions.
+7. Show important calculations.
+8. Use proper LaTeX delimiters for every equation.
+9. End with a clear final answer.
+10. Avoid unnecessary explanations.
+11. Do not skip important mathematical reasoning.
+12. Keep the solution readable for students.
+
+Example:
+
+Using the identity,
+
+$$
+(a+b)^2=a^2+2ab+b^2
+$$
+
+Substituting the given values,
+
+$$
+(2+3)^2=2^2+2(2)(3)+3^2
+$$
+
+$$
+=4+12+9=25
+$$
+
+Therefore, the required answer is $25$.
 `
     : `
-- Return an empty string for every solution.
+Return an empty string for every solution.
+Do not generate solutions.
 `
 }
 
-DIFFICULTY
+========================
+DIFFICULTY LEVEL
+========================
 
-Easy: Basic concept and direct application.
-Medium: Standard examination-level application.
-Hard: Challenging multi-concept questions.
-Mixed: Balanced combination of all three.
+Easy:
+Basic concepts and direct applications.
 
-FINAL VERIFICATION
+Medium:
+Standard examination-level applications.
 
-Before returning the JSON:
-- Recalculate every answer.
-- Verify all options.
-- Check chapter and topic relevance.
-- Check duplicate questions.
-- Check the exact question count.
-- Check mathematical notation.
+Hard:
+Challenging questions involving multiple concepts.
 
-Return ONLY valid JSON matching the supplied schema.
-Do not add markdown fences or explanations.
+Mixed:
+Balanced combination of Easy, Medium and Hard.
+
+========================
+FINAL QUALITY CHECK
+========================
+
+Before returning the response, verify:
+
+1. Exact question count.
+2. Correct chapter.
+3. Correct topic.
+4. Correct subtopic relevance.
+5. Mathematical correctness.
+6. Correct final answers.
+7. Correct MCQ options.
+8. No duplicate questions.
+9. No incomplete questions.
+10. No raw LaTeX commands.
+11. All inline equations use $...$.
+12. All display equations use $$...$$.
+13. All mathematical braces are closed.
+14. Solutions contain no numbered steps.
+15. Solutions are approximately 6 to 7 short lines.
+
+Return ONLY valid JSON matching the supplied response schema.
+
+Do not return markdown code fences.
+Do not return introductory text.
+Do not return explanations outside JSON.
 `;
+
 }
+
+// =====================================================
+// RESPONSE PARSER
+// =====================================================
 
 function parseModelResponse(raw) {
   if (!raw || typeof raw !== "string") {
@@ -196,6 +354,10 @@ function parseModelResponse(raw) {
     );
   }
 }
+
+// =====================================================
+// QUESTION VALIDATION
+// =====================================================
 
 function validateQuestions(data, count, questionType) {
   if (!data || !Array.isArray(data.questions)) {
@@ -271,6 +433,10 @@ function validateQuestions(data, count, questionType) {
   return questions;
 }
 
+// =====================================================
+// GEMINI API CALL
+// =====================================================
+
 async function callOneModel(apiKey, prompt, model) {
   const controller = new AbortController();
 
@@ -281,20 +447,24 @@ async function callOneModel(apiKey, prompt, model) {
   try {
     const response = await fetch(getApiUrl(model), {
       method: "POST",
+
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey
       },
+
       signal: controller.signal,
+
       body: JSON.stringify({
         systemInstruction: {
           parts: [
             {
               text:
-                "You are an expert Mathematics examination question setter. Return valid structured JSON only. Verify mathematical calculations."
+                "You are an expert Mathematics examination question setter. Return valid structured JSON only. Verify mathematical calculations. All mathematical expressions must use proper LaTeX delimiters."
             }
           ]
         },
+
         contents: [
           {
             role: "user",
@@ -305,6 +475,7 @@ async function callOneModel(apiKey, prompt, model) {
             ]
           }
         ],
+
         generationConfig: {
           responseMimeType: "application/json",
           responseJsonSchema: RESPONSE_SCHEMA,
@@ -321,7 +492,9 @@ async function callOneModel(apiKey, prompt, model) {
     try {
       result = JSON.parse(raw);
     } catch {
-      throw new Error("Gemini returned an invalid server response.");
+      throw new Error(
+        "Gemini returned an invalid server response."
+      );
     }
 
     if (!response.ok) {
@@ -337,7 +510,9 @@ async function callOneModel(apiKey, prompt, model) {
     const candidate = result?.candidates?.[0];
 
     if (!candidate) {
-      throw new Error("Gemini returned no question candidate.");
+      throw new Error(
+        "Gemini returned no question candidate."
+      );
     }
 
     if (candidate.finishReason === "MAX_TOKENS") {
@@ -357,6 +532,10 @@ async function callOneModel(apiKey, prompt, model) {
   }
 }
 
+// =====================================================
+// MODEL FALLBACK AND RETRY
+// =====================================================
+
 async function generateWithFallback(apiKey, prompt) {
   let lastError = null;
 
@@ -373,7 +552,10 @@ async function generateWithFallback(apiKey, prompt) {
           model
         );
 
-        console.log("Successful model:", model);
+        console.log(
+          "Successful model:",
+          model
+        );
 
         return data;
 
@@ -402,7 +584,10 @@ async function generateWithFallback(apiKey, prompt) {
       }
     }
 
-    console.log("Switching to next model:", model);
+    console.log(
+      "Switching to next model:",
+      model
+    );
   }
 
   if (lastError?.name === "AbortError") {
@@ -429,11 +614,18 @@ async function generateWithFallback(apiKey, prompt) {
     );
   }
 
-  throw lastError || new Error("Question generation failed.");
+  throw lastError || new Error(
+    "Question generation failed."
+  );
 }
+
+// =====================================================
+// VERCEL API HANDLER
+// =====================================================
 
 export default {
   async fetch(request) {
+
     if (request.method !== "POST") {
       return jsonResponse(
         {
@@ -445,6 +637,7 @@ export default {
     }
 
     try {
+
       const apiKey = process.env.GEMINI_API_KEY;
 
       if (!apiKey) {
@@ -475,7 +668,10 @@ export default {
       const chapter = clean(input.chapter);
       const topic = clean(input.topic);
       const count = Number(input.count);
-      const questionType = clean(input.questionType, "MCQ");
+      const questionType = clean(
+        input.questionType,
+        "MCQ"
+      );
 
       if (!chapter || !topic) {
         return jsonResponse(
@@ -538,14 +734,17 @@ export default {
 
       return jsonResponse({
         success: true,
+
         paperTitle:
           clean(data.paperTitle) ||
           clean(input.title) ||
           "Mathematics Practice Paper",
+
         questions
       });
 
     } catch (error) {
+
       console.error(
         "Question generation failed:",
         error.message
@@ -554,6 +753,7 @@ export default {
       return jsonResponse(
         {
           success: false,
+
           error:
             error.message ||
             "Question generation failed. Please try again."
