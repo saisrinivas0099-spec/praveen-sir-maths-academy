@@ -104,6 +104,34 @@ function uniqueQuestions(list) {
 }
 
 // ======================================================
+// ANSWER KEY UTILITIES
+// ======================================================
+
+function getAnswerKeyLabel(answer, options = []) {
+  const value = String(answer || "").trim();
+
+  if (!value) return "—";
+
+  const letterMatch = value.match(
+    /^(?:option\s*)?[\(\[]?([A-D])[\)\].:]?$/i
+  );
+
+  if (letterMatch) {
+    return letterMatch[1].toUpperCase();
+  }
+
+  const optionIndex = options.findIndex(option =>
+    String(option).trim().toLowerCase() === value.toLowerCase()
+  );
+
+  if (optionIndex >= 0) {
+    return String.fromCharCode(65 + optionIndex);
+  }
+
+  return value;
+}
+
+// ======================================================
 // MATHEMATICS RENDERER
 // ======================================================
 
@@ -194,7 +222,6 @@ function MathText({ text = "" }) {
       );
     }
 
-    // Handle raw LaTeX from older generated questions.
     const latexPattern =
       /\\(?:frac|dfrac|tfrac|sqrt|sum|prod|int|lim|sin|cos|tan|cot|sec|log|ln|alpha|beta|gamma|theta|lambda|pi|sigma|infty|cdot|times|div|pm|leq|geq|neq|approx|left|right|begin|end|overline|underline|vec|hat|bar|binom|mathrm|partial|nabla|Delta|omega)\b/;
 
@@ -777,7 +804,6 @@ export default function Curation({ mode = "DPP" }) {
         worker = null;
       }
 
-      // Topic/Subtopic filters are applied only if selected.
       const filtered = found.filter(item =>
         matchesOptionalFilters(
           item.text,
@@ -1144,7 +1170,7 @@ export default function Curation({ mode = "DPP" }) {
         }
 
         .answer-panel {
-          margin-top:13px;
+          margin-top:12px;
           padding:12px 14px;
           background:#F4F7FC;
           border-left:3px solid #D9A441;
@@ -1152,6 +1178,31 @@ export default function Curation({ mode = "DPP" }) {
           line-height:1.8;
           -webkit-print-color-adjust:exact;
           print-color-adjust:exact;
+        }
+
+        .answer-key {
+          margin-top:24px;
+          padding:15px 16px;
+          border:1px solid #dbe3ee;
+          border-top:3px solid #D9A441;
+          background:#f8fafc;
+          break-inside:avoid;
+          page-break-inside:avoid;
+        }
+
+        .answer-key h3 {
+          margin:0 0 13px;
+          color:#102B50;
+          font-size:13px;
+          letter-spacing:1px;
+        }
+
+        .answer-key-grid {
+          display:grid;
+          grid-template-columns:repeat(5,minmax(0,1fr));
+          gap:10px 14px;
+          font-size:11px;
+          line-height:1.5;
         }
 
         .final-footer {
@@ -1181,62 +1232,160 @@ export default function Curation({ mode = "DPP" }) {
           }
         }
 
+        /* ==========================================
+           PROFESSIONAL A4 PDF PRINT STYLING
+        ========================================== */
+
         @media print {
-          html, body {
-            background:white !important;
+
+          @page {
+            size:A4 portrait;
+            margin:18mm 17mm 18mm 17mm;
+          }
+
+          html,
+          body {
+            margin:0 !important;
+            padding:0 !important;
+            width:100% !important;
+            background:#fff !important;
+            color:#111827 !important;
+            font-family:Arial,Helvetica,sans-serif !important;
+            font-size:11pt !important;
           }
 
           body {
-            -webkit-print-color-adjust:exact;
-            print-color-adjust:exact;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
           }
 
-          .no-print {
+          .no-print,
+          .print-banner,
+          .final-footer {
             display:none !important;
+          }
+
+          .curation-page {
+            margin:0 !important;
+            padding:0 !important;
+            width:100% !important;
           }
 
           .print-paper {
             display:block !important;
+            width:100% !important;
+            max-width:none !important;
+            margin:0 !important;
+            padding:0 !important;
             border:0 !important;
             border-radius:0 !important;
             box-shadow:none !important;
-            padding:0 !important;
-            margin:0 !important;
-            width:100% !important;
-          }
-
-          .print-banner {
-            border-radius:0 !important;
-            margin:0 0 18px !important;
+            background:#fff !important;
           }
 
           .question-card {
+            display:block !important;
+            width:100% !important;
             border:0 !important;
-            border-bottom:1px solid #D9E1EC !important;
-            border-left:3px solid #D9A441 !important;
+            border-bottom:1px solid #dbe3ee !important;
+            border-left:2px solid #D9A441 !important;
             border-radius:0 !important;
-            padding:12px 10px !important;
-            margin:0 0 10px !important;
-            break-inside:avoid;
-            page-break-inside:avoid;
+            padding:10px 8px 13px !important;
+            margin:0 0 11px !important;
+            background:#fff !important;
+            color:#111827 !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+
+          .question-card > div:first-child {
+            margin-bottom:8px !important;
+          }
+
+          .question-card > div:first-child span {
+            color:#64748b !important;
+            font-size:9pt !important;
+          }
+
+          .question-card > div:first-child strong {
+            color:#102B50 !important;
+            font-size:11pt !important;
+          }
+
+          .question-card .math-text {
+            font-size:11pt !important;
+            line-height:1.75 !important;
+            color:#111827 !important;
+            overflow-wrap:break-word !important;
+          }
+
+          .question-card > div[style*="display: grid"] {
+            display:grid !important;
+            grid-template-columns:1fr 1fr !important;
+            gap:8px 16px !important;
+            margin-top:10px !important;
+            font-size:10.5pt !important;
           }
 
           .answer-panel {
-            break-inside:avoid;
-            page-break-inside:avoid;
+            margin-top:10px !important;
+            padding:10px 12px !important;
+            border:0 !important;
+            border-left:2px solid #D9A441 !important;
+            border-radius:0 !important;
+            background:#f7f9fc !important;
+            color:#111827 !important;
+            font-size:10pt !important;
+            line-height:1.75 !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+
+          .answer-panel .math-text {
+            font-size:10pt !important;
+            line-height:1.7 !important;
           }
 
           .katex-display {
             overflow:visible !important;
+            margin:6px 0 !important;
+            padding:2px 0 !important;
           }
 
-          .final-footer {
-            display:block !important;
+          .katex {
+            font-size:1em !important;
           }
 
-          @page {
-            size:A4;
-            margin:15mm;
+          .answer-key {
+            margin-top:20px !important;
+            padding:13px !important;
+            background:#fff !important;
+            border:1px solid #dbe3ee !important;
+            border-top:3px solid #D9A441 !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+
+          .answer-key h3 {
+            color:#102B50 !important;
+            font-size:12pt !important;
+            margin-bottom:12px !important;
+          }
+
+          .answer-key-grid {
+            grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+            gap:9px 12px !important;
+            font-size:10pt !important;
+          }
+
+          .answer-key-grid > div {
+            break-inside:avoid !important;
+          }
+
+          .math-text,
+          .answer-panel,
+          .question-card {
+            overflow:visible !important;
           }
         }
       `}</style>
@@ -1532,8 +1681,6 @@ export default function Curation({ mode = "DPP" }) {
               </label>
             </Section>
           ) : (
-
-            /* BOOK SETTINGS */
 
             <Section
               title="02. Select Uploaded Book"
@@ -1973,6 +2120,8 @@ export default function Curation({ mode = "DPP" }) {
             marginTop:15
           }}
         >
+          {/* Preview banner: hidden in PDF */}
+
           <div className="print-banner">
             <div className="academy-name">
               PRAVEEN SIR MATHS ACADEMY
@@ -2021,7 +2170,7 @@ export default function Curation({ mode = "DPP" }) {
                 </strong>
 
                 <span>
-                  {q.marks || marks} Marks · {q.difficulty || difficulty}
+                  {q.marks || marks} Marks
                 </span>
               </div>
 
@@ -2133,7 +2282,7 @@ export default function Curation({ mode = "DPP" }) {
               </div>
 
               {q.source && (
-                <div style={{
+                <div className="no-print" style={{
                   fontSize:10,
                   color:"#94a3b8",
                   marginTop:8
@@ -2143,6 +2292,23 @@ export default function Curation({ mode = "DPP" }) {
               )}
             </div>
           ))}
+
+          {/* FACULTY ANSWER KEY - only in Faculty PDF */}
+
+          {showAnswers && (
+            <section className="answer-key">
+              <h3>ANSWER KEY</h3>
+
+              <div className="answer-key-grid">
+                {questions.map((q, i) => (
+                  <div key={q.id || i}>
+                    <strong>{i + 1}.</strong>{" "}
+                    {getAnswerKeyLabel(q.answer, q.options || [])}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           <div className="final-footer">
             PRAVEEN SIR MATHS ACADEMY · MATHEMATICS
