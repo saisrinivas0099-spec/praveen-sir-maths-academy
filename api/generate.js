@@ -1,75 +1,57 @@
 
 const API_KEY = process.env.GEMINI_API_KEY;
 
-// Current Gemini model IDs
 const MODELS = [
   "gemini-3.8-flash",
   "gemini-3.5-flash-lite"
 ];
 
 function buildPrompt(body) {
-  const count = Math.max(1, Math.min(100, Number(body.count) || 10));
+  const count = Math.max(1, Math.min(50, Number(body.count) || 10));
 
-  return String.raw`
-You are an expert Mathematics Subject Matter Expert and examination question setter.
+  return `
+You are an expert Mathematics question setter.
 
-Generate exactly ${count} Mathematics questions.
+Generate exactly ${count} questions.
 
-EXAM: ${body.exam || "General"}
-SUBJECT: ${body.subject || "Mathematics"}
-MODE: ${body.mode || "DPP"}
-CHAPTER: ${body.chapter || ""}
-TOPIC: ${body.topic || "All topics"}
-SUBTOPIC: ${body.subtopic || "All subtopics"}
-DIFFICULTY: ${body.difficulty || "Mixed"}
-QUESTION TYPE: ${body.questionType || "MCQ"}
-MARKS: ${body.marks || 1}
-TITLE: ${body.title || "Mathematics Practice"}
-STYLE: ${body.sourceStyle || "Original"}
+Exam: ${body.exam || "General"}
+Subject: ${body.subject || "Mathematics"}
+Chapter: ${body.chapter || ""}
+Topic: ${body.topic || "All topics"}
+Subtopic: ${body.subtopic || "All subtopics"}
+Difficulty: ${body.difficulty || "Mixed"}
+Question type: ${body.questionType || "MCQ"}
+Marks: ${body.marks || 1}
+
+MATHEMATICS FORMATTING:
+Use LaTeX for all mathematical expressions.
+Use \\( ... \\) for inline mathematics.
+Use \\[ ... \\] for display mathematics.
+Use correct fractions, roots, integrals, limits and Greek symbols.
 
 SOLUTIONS:
 ${body.includeSolutions === false
   ? "Return empty solution strings."
-  : "Give concise mathematical solutions in maximum 6 to 7 meaningful lines."}
+  : "Solutions must have maximum 6 to 7 meaningful lines. No Step 1, Step 2, numbering or bullets. Show continuous mathematical working."}
 
-MATHEMATICAL FORMATTING:
-- Use LaTeX for every mathematical expression.
-- Inline math must use \( ... \).
-- Display math must use \[ ... \].
-- Use correct LaTeX commands for fractions, roots, integrals, limits, matrices and Greek symbols.
-- Do not write raw mathematical notation outside math delimiters.
-- Preserve all mathematical symbols correctly.
-- JSON strings MUST escape every LaTeX backslash correctly.
-  Example: "\\\\(x^2\\\\)" in JSON represents \(x^2\).
-
-QUESTION RULES:
+RULES:
 - Generate exactly ${count} different questions.
-- Follow the selected chapter, topic and subtopic.
-- Verify calculations and answers.
-- MCQs must contain exactly four options.
-- Non-MCQ questions must have options as [].
+- Follow the selected chapter and topic.
+- Verify answers.
+- MCQs must have exactly four options.
+- Non-MCQ options must be [].
 - Every question must have a correct answer.
-- Do not invent previous-year labels.
+- Do not invent PYQ labels.
 
-SOLUTION RULES:
-- Maximum 6 to 7 meaningful lines.
-- Do not use Step 1, Step 2 or numbered steps.
-- No bullets or step labels.
-- Show continuous mathematical working.
-- Put important equations on separate lines.
-- End with the final answer.
-
-Return ONLY valid JSON. No Markdown fences and no additional explanation.
-
-Required structure:
+Return ONLY valid JSON in this structure:
 {
   "paperTitle": "Mathematics Practice",
   "questions": [
     {
-      "question": "Question text with LaTeX",
-      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "question": "Question text",
+      "options": ["A", "B", "C", "D"],
       "answer": "Correct answer",
-      "solution": "Mathematical solution",
+      "solution": "Solution",
       "difficulty": "Medium",
       "marks": 1
     }
@@ -78,269 +60,180 @@ Required structure:
 `;
 }
 
-// Repair common unescaped LaTeX commands in model JSON
-function repairLatexEscapes(text) {
-  const commands = [
-    "frac", "dfrac", "tfrac", "sqrt", "text", "mathrm",
-    "mathbf", "mathbb", "mathcal", "operatorname",
-    "times", "theta", "alpha", "beta", "gamma", "delta",
-    "epsilon", "lambda", "mu", "sigma", "omega", "pi",
-    "neq", "ne", "leq", "geq", "approx", "equiv",
-    "infty", "lim", "log", "ln", "sin", "cos", "tan",
-    "cot", "sec", "cosec", "int", "iint", "sum", "prod",
-    "begin", "end", "left", "right", "cdot", "overline",
-    "underline", "vec", "hat", "bar", "binom", "partial",
-    "in", "notin", "therefore", "because", "pm", "mp",
-    "quad", "qquad", "rightarrow", "leftarrow", "Rightarrow",
-    "degree", "circ", "perp", "parallel", "angle"
-  ];
-
-  const pattern = new RegExp(
-    "(^|[^\\\\])\\\\(" + commands.join("|") + ")\\b",
-    "g"
-  );
-
-  return text.replace(pattern, (match, prefix, command) => {
-    return prefix + "\\\\" + command;
+function json(data, status = 200) {
+  return Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store"
+    }
   });
 }
 
-function parseGeminiJSON(value) {
-  let text = String(value || "").trim();
+async function generate(model, prompt) {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": API_KEY
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: prompt }]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.3,
+          responseMimeType: "application/json",
+          maxOutputTokens: 8192
+        }
+      }),
+      signal: AbortSignal.timeout(50000)
+    }
+  );
 
-  text = text
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/i, "");
+  const raw = await response.text();
 
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error("Gemini did not return a valid JSON object.");
-  }
-
-  text = text.slice(start, end + 1);
-  text = repairLatexEscapes(text);
-
+  let data;
   try {
-    return JSON.parse(text);
-  } catch (error) {
-    console.error("Gemini JSON parsing error:", error.message);
-    console.error("Gemini response preview:", text.slice(0, 1500));
-
-    throw new Error(
-      "Gemini returned malformed JSON. Please try generating again."
-    );
+    data = JSON.parse(raw);
+  } catch {
+    throw new Error("Gemini API returned invalid response.");
   }
+
+  if (!response.ok) {
+    const error = new Error(
+      data?.error?.message || `Gemini API error ${response.status}`
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  const candidate = data?.candidates?.[0];
+
+  if (!candidate) {
+    throw new Error("Gemini returned no questions.");
+  }
+
+  if (candidate.finishReason === "MAX_TOKENS") {
+    throw new Error("Response limit reached. Reduce question count.");
+  }
+
+  const output = candidate.content?.parts
+    ?.map(part => part.text || "")
+    .join("");
+
+  if (!output) {
+    throw new Error("Gemini returned empty content.");
+  }
+
+  let result;
+  try {
+    result = JSON.parse(output);
+  } catch {
+    throw new Error("Gemini returned malformed JSON. Try again.");
+  }
+
+  return result;
 }
 
-async function callGemini(model, prompt) {
-  const controller = new AbortController();
+export default {
+  async fetch(request) {
+    if (request.method !== "POST") {
+      return json({
+        success: false,
+        error: "POST method required."
+      }, 405);
+    }
 
-  const timeout = setTimeout(() => {
-    controller.abort();
-  }, 50000);
-
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": API_KEY
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: prompt }]
-            }
-          ],
-          generationConfig: {
-            temperature: 0.3,
-            responseMimeType: "application/json",
-            maxOutputTokens: 8192
-          }
-        }),
-        signal: controller.signal
-      }
-    );
-
-    const responseText = await response.text();
-
-    let data;
+    if (!API_KEY) {
+      return json({
+        success: false,
+        error: "GEMINI_API_KEY missing in Vercel Environment Variables."
+      }, 500);
+    }
 
     try {
-      data = JSON.parse(responseText);
-    } catch {
-      throw new Error(
-        "Gemini API returned invalid response: " +
-        responseText.slice(0, 300)
-      );
-    }
+      const body = await request.json();
 
-    if (!response.ok) {
-      const error = new Error(
-        data?.error?.message || `Gemini API error ${response.status}`
-      );
+      if (!body.chapter) {
+        return json({
+          success: false,
+          error: "Please select a chapter."
+        }, 400);
+      }
 
-      error.status = response.status;
-      throw error;
-    }
+      const prompt = buildPrompt(body);
 
-    const candidate = data?.candidates?.[0];
+      let result;
+      let selectedModel;
+      let lastError;
 
-    if (!candidate) {
-      throw new Error(
-        "Gemini returned no candidate. Finish reason: " +
-        (candidate?.finishReason || "Unknown")
-      );
-    }
+      for (const model of MODELS) {
+        try {
+          result = await generate(model, prompt);
+          selectedModel = model;
+          break;
+        } catch (error) {
+          lastError = error;
 
-    if (candidate.finishReason === "MAX_TOKENS") {
-      throw new Error(
-        "Gemini response reached the token limit. Reduce question count."
-      );
-    }
+          console.error("Gemini model error:", model, error.message);
 
-    const generatedText = candidate.content?.parts
-      ?.map(part => part.text || "")
-      .join("");
-
-    if (!generatedText) {
-      throw new Error("Gemini returned an empty response.");
-    }
-
-    return parseGeminiJSON(generatedText);
-
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-export default async function handler(req, res) {
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      success: false,
-      error: "POST method required."
-    });
-  }
-
-  if (!API_KEY) {
-    return res.status(500).json({
-      success: false,
-      error: "GEMINI_API_KEY is missing in Vercel Environment Variables."
-    });
-  }
-
-  try {
-    const body = typeof req.body === "string"
-      ? JSON.parse(req.body)
-      : (req.body || {});
-
-    if (!body.chapter) {
-      return res.status(400).json({
-        success: false,
-        error: "Please select a chapter."
-      });
-    }
-
-    const prompt = buildPrompt(body);
-
-    let result = null;
-    let selectedModel = null;
-    let lastError = null;
-
-    for (const model of MODELS) {
-      try {
-        console.log("Trying Gemini model:", model);
-
-        result = await callGemini(model, prompt);
-        selectedModel = model;
-        break;
-
-      } catch (error) {
-        lastError = error;
-
-        console.error("Gemini model failed:", {
-          model,
-          status: error.status || null,
-          message: error.message
-        });
-
-        // Retry another model only for temporary errors
-        if (
-          error.status &&
-          ![429, 500, 502, 503, 504].includes(error.status)
-        ) {
-          throw error;
+          if (
+            error.status &&
+            ![429, 500, 502, 503, 504].includes(error.status)
+          ) {
+            break;
+          }
         }
       }
+
+      if (!result) {
+        throw lastError || new Error("All Gemini models failed.");
+      }
+
+      if (!Array.isArray(result.questions)) {
+        throw new Error("Questions array missing.");
+      }
+
+      const questions = result.questions
+        .map(q => ({
+          question: String(q.question || ""),
+          options: Array.isArray(q.options)
+            ? q.options.map(String)
+            : [],
+          answer: String(q.answer || ""),
+          solution: body.includeSolutions === false
+            ? ""
+            : String(q.solution || ""),
+          difficulty: String(q.difficulty || "Medium"),
+          marks: Number(q.marks) || Number(body.marks) || 1
+        }))
+        .filter(q => q.question.trim() && q.answer.trim());
+
+      if (!questions.length) {
+        throw new Error("No valid questions generated.");
+      }
+
+      return json({
+        success: true,
+        paperTitle: result.paperTitle ||
+          body.title ||
+          "Mathematics Practice",
+        questions,
+        model: selectedModel
+      });
+
+    } catch (error) {
+      console.error("API generation error:", error);
+
+      return json({
+        success: false,
+        error: error.message || "Generation failed."
+      }, error.status || 500);
     }
-
-    if (!result) {
-      throw lastError || new Error("All Gemini models failed.");
-    }
-
-    if (!Array.isArray(result.questions)) {
-      throw new Error("Gemini response does not contain questions array.");
-    }
-
-    const questions = result.questions
-      .map(q => ({
-        question: String(q.question || ""),
-        options: Array.isArray(q.options)
-          ? q.options.map(option => String(option))
-          : [],
-        answer: String(q.answer || ""),
-        solution: body.includeSolutions === false
-          ? ""
-          : String(q.solution || ""),
-        difficulty: String(
-          q.difficulty || body.difficulty || "Medium"
-        ),
-        marks: Number(q.marks) || Number(body.marks) || 1
-      }))
-      .filter(q =>
-        q.question.trim() &&
-        q.answer.trim()
-      );
-
-    if (!questions.length) {
-      throw new Error("No valid questions were generated.");
-    }
-
-    return res.status(200).json({
-      success: true,
-      paperTitle: result.paperTitle ||
-        body.title ||
-        "Mathematics Practice",
-      questions,
-      model: selectedModel
-    });
-
-  } catch (error) {
-    console.error("Generation failed:", {
-      message: error.message,
-      status: error.status || null,
-      stack: error.stack
-    });
-
-    const status = error.status &&
-      [400, 401, 403, 404, 429].includes(error.status)
-      ? error.status
-      : 500;
-
-    return res.status(status).json({
-      success: false,
-      error: error.name === "AbortError"
-        ? "Gemini request timed out. Please try again."
-        : error.message || "Question generation failed.",
-      details: error.status || error.name || "Unknown"
-    });
   }
-}
+};
