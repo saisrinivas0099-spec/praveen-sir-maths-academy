@@ -13,35 +13,21 @@ function getApiUrl(model) {
 const RESPONSE_SCHEMA = {
   type: "OBJECT",
   properties: {
-    paperTitle: {
-      type: "STRING"
-    },
+    paperTitle: { type: "STRING" },
     questions: {
       type: "ARRAY",
       items: {
         type: "OBJECT",
         properties: {
-          question: {
-            type: "STRING"
-          },
+          question: { type: "STRING" },
           options: {
             type: "ARRAY",
-            items: {
-              type: "STRING"
-            }
+            items: { type: "STRING" }
           },
-          answer: {
-            type: "STRING"
-          },
-          solution: {
-            type: "STRING"
-          },
-          difficulty: {
-            type: "STRING"
-          },
-          marks: {
-            type: "INTEGER"
-          }
+          answer: { type: "STRING" },
+          solution: { type: "STRING" },
+          difficulty: { type: "STRING" },
+          marks: { type: "INTEGER" }
         },
         required: [
           "question",
@@ -54,10 +40,7 @@ const RESPONSE_SCHEMA = {
       }
     }
   },
-  required: [
-    "paperTitle",
-    "questions"
-  ]
+  required: ["paperTitle", "questions"]
 };
 
 function jsonResponse(data, status = 200) {
@@ -71,11 +54,30 @@ function jsonResponse(data, status = 200) {
 }
 
 function clean(value, fallback = "") {
-  if (value === undefined || value === null) {
-    return fallback;
-  }
-
+  if (value === undefined || value === null) return fallback;
   return String(value).trim();
+}
+
+// =====================================================
+// SOLUTION FORMATTER
+// =====================================================
+
+function formatSolutionLines(value) {
+  let solution = String(value || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .trim();
+
+  if (!solution) return "";
+
+  // Split paragraph sentences into separate lines
+  solution = solution
+    .replace(/[ \t]+/g, " ")
+    .replace(/([.!?])\s+(?=[A-Z(])/g, "$1\n")
+    .replace(/;\s+/g, ";\n")
+    .replace(/\n{3,}/g, "\n\n");
+
+  return solution.trim();
 }
 
 // =====================================================
@@ -89,8 +91,7 @@ function buildPrompt(input) {
 You are a senior Indian Mathematics examination question setter,
 Mathematics professor and question-bank creator.
 
-Your task is to generate accurate, original, examination-quality
-Mathematics questions.
+Generate accurate, original, examination-quality Mathematics questions.
 
 ========================
 EXAM DETAILS
@@ -117,93 +118,49 @@ QUESTION GENERATION RULES
 3. Every question must match the selected topic.
 4. Respect the selected subtopic wherever provided.
 5. Questions must be mathematically correct.
-6. Do not repeat questions.
-7. Do not create near-duplicate questions.
-8. Do not generate incomplete questions.
-9. Do not generate placeholder questions.
-10. Do not invent mathematical formulas.
-11. Verify every answer independently.
-12. Match the requested difficulty.
-13. Match the requested question type.
-14. Use proper examination-level language.
-15. Avoid unnecessary theory.
-16. Do not include unrelated chapters.
-17. Do not generate ambiguous questions.
-18. Ensure every question has sufficient information.
+6. Do not repeat questions or create near-duplicates.
+7. Do not generate incomplete or placeholder questions.
+8. Verify every answer independently.
+9. Match the requested difficulty and question type.
+10. Use proper examination-level language.
+11. Avoid unrelated chapters and ambiguous questions.
+12. Ensure every question has sufficient information.
 
 ========================
 MATHEMATICAL LATEX RULES
 ========================
 
-THIS SECTION IS VERY IMPORTANT.
+The frontend uses KaTeX.
 
-The frontend uses KaTeX to render mathematical equations.
+NEVER return raw LaTeX commands without delimiters.
 
-NEVER return raw LaTeX commands without mathematical delimiters.
+Inline mathematics MUST use $...$.
+Standalone equations MUST use $$...$$.
 
-Every inline mathematical expression MUST be enclosed in $...$.
+Correct examples:
 
-Every standalone mathematical equation MUST be enclosed in $$...$$.
-
-CORRECT EXAMPLES:
-
-Fraction:
 $\\frac{x}{2}$
 
-Square root:
 $\\sqrt{x+1}$
 
-Power:
-$x^{2}+2x+1$
+$x^2+2x+1$
 
-Integration:
 $\\int f(x)\\,dx$
 
-Summation:
-$\\sum_{i=1}^{n}i$
-
-Limit:
 $\\lim_{x\\to 0}\\frac{\\sin x}{x}$
-
-Trigonometry:
-$\\sin^{2}\\theta+\\cos^{2}\\theta=1$
-
-Matrix:
-$\\begin{bmatrix}a&b\\\\c&d\\end{bmatrix}$
-
-Display equation:
 
 $$
 \\frac{x+1}{x-1}=2
 $$
 
-WRONG EXAMPLES:
-
-\\frac{x}{2}
-
-\\sqrt{x+1}
-
-\\int f(x)dx
-
-These commands MUST NOT appear without delimiters.
-
-ADDITIONAL LATEX RULES:
-
+Rules:
 1. Use valid KaTeX-compatible LaTeX.
-2. Always close braces correctly.
-3. Always close mathematical delimiters.
-4. Never omit mathematical symbols.
-5. Do not replace equations with plain-text descriptions.
-6. Do not put normal explanatory sentences inside math delimiters.
-7. Use $...$ for inline expressions.
-8. Use $$...$$ for standalone equations.
-9. Use \\left and \\right only when needed.
-10. Avoid unsupported LaTeX packages and commands.
-11. Preserve all subscripts and superscripts.
-12. Preserve fractions, roots, matrices and calculus notation.
-13. Use proper mathematical spacing.
-14. Do not put an entire paragraph inside an equation.
-15. Check every equation before returning JSON.
+2. Close all braces and delimiters.
+3. Preserve subscripts and superscripts.
+4. Use proper fractions, roots and mathematical symbols.
+5. Do not put normal sentences inside math delimiters.
+6. Do not return raw LaTeX commands.
+7. Do not put an entire paragraph inside an equation.
 
 ========================
 QUESTION TYPE RULES
@@ -212,17 +169,16 @@ QUESTION TYPE RULES
 MCQ:
 - Exactly four options.
 - Exactly one correct option.
-- Options must be mathematically meaningful.
 - No duplicate options.
 - Answer must clearly identify the correct option.
 
 Integer:
-- Provide a definite numerical answer.
-- Do not provide unnecessary options.
+- Give a definite numerical answer.
+- No unnecessary options.
 
 VSAQ:
 - Short-answer examination questions.
-- Provide concise answers.
+- Give concise answers.
 
 SAQ:
 - Standard short-answer questions.
@@ -230,11 +186,10 @@ SAQ:
 
 LAQ:
 - Long-answer examination questions.
-- Include all necessary mathematical working.
+- Include necessary mathematical working.
 
 Mixed:
 - Generate a balanced variety of suitable question types.
-- Follow the selected examination pattern.
 
 ========================
 SOLUTION REQUIREMENTS
@@ -243,22 +198,24 @@ SOLUTION REQUIREMENTS
 ${
   includeSolutions
     ? `
+VERY IMPORTANT: SOLUTIONS MUST BE LINE BY LINE.
+
 For EVERY question:
 
-1. Provide a mathematically correct solution.
-2. Keep the solution approximately 6 to 7 short lines.
-3. Do not write Step 1, Step 2, Step 3.
-4. Do not use numbered solution steps.
-5. Start with the relevant formula or concept.
-6. Show the necessary substitutions.
-7. Show important calculations.
-8. Use proper LaTeX delimiters for every equation.
-9. End with a clear final answer.
-10. Avoid unnecessary explanations.
-11. Do not skip important mathematical reasoning.
-12. Keep the solution readable for students.
+1. Write approximately 6 to 7 short lines.
+2. NEVER write the complete solution as one paragraph.
+3. Every explanation must be on a separate line.
+4. Every calculation must be on a separate line.
+5. Every important equation must be on a separate line.
+6. Do not use Step 1, Step 2 or any numbered steps.
+7. Start with the relevant formula or concept.
+8. Show the required substitution.
+9. Show important simplification.
+10. End with a clear final answer.
+11. Use proper LaTeX delimiters.
+12. Keep each line short and readable.
 
-Example:
+OUTPUT FORMAT EXAMPLE:
 
 Using the identity,
 
@@ -277,6 +234,12 @@ $$
 $$
 
 Therefore, the required answer is $25$.
+
+IMPORTANT:
+- Preserve actual newline characters between lines in the solution string.
+- Do not combine these lines into a paragraph.
+- Do not use HTML tags or <br> tags.
+- Do not put numbered steps in the solution.
 `
     : `
 Return an empty string for every solution.
@@ -304,29 +267,26 @@ Balanced combination of Easy, Medium and Hard.
 FINAL QUALITY CHECK
 ========================
 
-Before returning the response, verify:
+Before returning JSON, verify:
 
 1. Exact question count.
-2. Correct chapter.
-3. Correct topic.
-4. Correct subtopic relevance.
-5. Mathematical correctness.
-6. Correct final answers.
-7. Correct MCQ options.
-8. No duplicate questions.
-9. No incomplete questions.
-10. No raw LaTeX commands.
-11. All inline equations use $...$.
-12. All display equations use $$...$$.
-13. All mathematical braces are closed.
-14. Solutions contain no numbered steps.
-15. Solutions are approximately 6 to 7 short lines.
+2. Correct chapter and topic.
+3. Mathematical correctness.
+4. Correct final answers.
+5. Correct MCQ options.
+6. No duplicate questions.
+7. No incomplete questions.
+8. No raw LaTeX commands.
+9. All equations use proper delimiters.
+10. All mathematical braces are closed.
+11. Solutions are line-by-line.
+12. Solutions contain approximately 6 to 7 lines.
+13. No numbered solution steps.
+14. No paragraph-style solutions.
 
-Return ONLY valid JSON matching the supplied response schema.
-
+Return ONLY valid JSON matching the supplied schema.
 Do not return markdown code fences.
 Do not return introductory text.
-Do not return explanations outside JSON.
 `;
 
 }
@@ -371,28 +331,23 @@ function validateQuestions(data, count, questionType) {
   }
 
   const seen = new Set();
-
   const isMCQ = /mcq|multiple.choice/i.test(questionType);
 
   const questions = data.questions.map((item, index) => {
     const question = clean(item.question);
     const answer = clean(item.answer);
-    const solution = clean(item.solution);
+    const solution = formatSolutionLines(item.solution);
 
     const options = Array.isArray(item.options)
       ? item.options.map(option => clean(option))
       : [];
 
     if (!question) {
-      throw new Error(
-        `Question ${index + 1} is empty.`
-      );
+      throw new Error(`Question ${index + 1} is empty.`);
     }
 
     if (!answer) {
-      throw new Error(
-        `Answer missing in question ${index + 1}.`
-      );
+      throw new Error(`Answer missing in question ${index + 1}.`);
     }
 
     const normalized = question
@@ -401,9 +356,7 @@ function validateQuestions(data, count, questionType) {
       .replace(/[^\p{L}\p{N}]/gu, "");
 
     if (seen.has(normalized)) {
-      throw new Error(
-        `Duplicate question found at question ${index + 1}.`
-      );
+      throw new Error(`Duplicate question found at question ${index + 1}.`);
     }
 
     seen.add(normalized);
@@ -447,35 +400,22 @@ async function callOneModel(apiKey, prompt, model) {
   try {
     const response = await fetch(getApiUrl(model), {
       method: "POST",
-
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey
       },
-
       signal: controller.signal,
-
       body: JSON.stringify({
         systemInstruction: {
-          parts: [
-            {
-              text:
-                "You are an expert Mathematics examination question setter. Return valid structured JSON only. Verify mathematical calculations. All mathematical expressions must use proper LaTeX delimiters."
-            }
-          ]
+          parts: [{
+            text:
+              "You are an expert Mathematics examination question setter. Return valid structured JSON only. Verify all calculations. Solutions must contain actual newline characters between short lines. Never return paragraph-style solutions. All mathematical expressions must use proper LaTeX delimiters."
+          }]
         },
-
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                text: prompt
-              }
-            ]
-          }
-        ],
-
+        contents: [{
+          role: "user",
+          parts: [{ text: prompt }]
+        }],
         generationConfig: {
           responseMimeType: "application/json",
           responseJsonSchema: RESPONSE_SCHEMA,
@@ -492,9 +432,7 @@ async function callOneModel(apiKey, prompt, model) {
     try {
       result = JSON.parse(raw);
     } catch {
-      throw new Error(
-        "Gemini returned an invalid server response."
-      );
+      throw new Error("Gemini returned an invalid server response.");
     }
 
     if (!response.ok) {
@@ -510,9 +448,7 @@ async function callOneModel(apiKey, prompt, model) {
     const candidate = result?.candidates?.[0];
 
     if (!candidate) {
-      throw new Error(
-        "Gemini returned no question candidate."
-      );
+      throw new Error("Gemini returned no question candidate.");
     }
 
     if (candidate.finishReason === "MAX_TOKENS") {
@@ -542,20 +478,11 @@ async function generateWithFallback(apiKey, prompt) {
   for (const model of MODELS) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        console.log(
-          `Trying model: ${model}, attempt: ${attempt}`
-        );
+        console.log(`Trying model: ${model}, attempt: ${attempt}`);
 
-        const data = await callOneModel(
-          apiKey,
-          prompt,
-          model
-        );
+        const data = await callOneModel(apiKey, prompt, model);
 
-        console.log(
-          "Successful model:",
-          model
-        );
+        console.log("Successful model:", model);
 
         return data;
 
@@ -572,22 +499,15 @@ async function generateWithFallback(apiKey, prompt) {
           !error.status ||
           [429, 500, 502, 503, 504].includes(error.status);
 
-        if (!retryable) {
-          break;
-        }
+        if (!retryable) break;
 
         if (attempt < 2) {
-          await new Promise(resolve =>
-            setTimeout(resolve, 1500)
-          );
+          await new Promise(resolve => setTimeout(resolve, 1500));
         }
       }
     }
 
-    console.log(
-      "Switching to next model:",
-      model
-    );
+    console.log("Switching to next model:", model);
   }
 
   if (lastError?.name === "AbortError") {
@@ -614,9 +534,7 @@ async function generateWithFallback(apiKey, prompt) {
     );
   }
 
-  throw lastError || new Error(
-    "Question generation failed."
-  );
+  throw lastError || new Error("Question generation failed.");
 }
 
 // =====================================================
@@ -625,30 +543,21 @@ async function generateWithFallback(apiKey, prompt) {
 
 export default {
   async fetch(request) {
-
     if (request.method !== "POST") {
-      return jsonResponse(
-        {
-          success: false,
-          error: "Only POST requests are allowed."
-        },
-        405
-      );
+      return jsonResponse({
+        success: false,
+        error: "Only POST requests are allowed."
+      }, 405);
     }
 
     try {
-
       const apiKey = process.env.GEMINI_API_KEY;
 
       if (!apiKey) {
-        return jsonResponse(
-          {
-            success: false,
-            error:
-              "GEMINI_API_KEY is missing in Vercel Environment Variables."
-          },
-          500
-        );
+        return jsonResponse({
+          success: false,
+          error: "GEMINI_API_KEY is missing in Vercel Environment Variables."
+        }, 500);
       }
 
       let input;
@@ -656,45 +565,29 @@ export default {
       try {
         input = await request.json();
       } catch {
-        return jsonResponse(
-          {
-            success: false,
-            error: "Invalid request JSON."
-          },
-          400
-        );
+        return jsonResponse({
+          success: false,
+          error: "Invalid request JSON."
+        }, 400);
       }
 
       const chapter = clean(input.chapter);
       const topic = clean(input.topic);
       const count = Number(input.count);
-      const questionType = clean(
-        input.questionType,
-        "MCQ"
-      );
+      const questionType = clean(input.questionType, "MCQ");
 
       if (!chapter || !topic) {
-        return jsonResponse(
-          {
-            success: false,
-            error: "Please select Chapter and Topic."
-          },
-          400
-        );
+        return jsonResponse({
+          success: false,
+          error: "Please select Chapter and Topic."
+        }, 400);
       }
 
-      if (
-        !Number.isInteger(count) ||
-        count < 1 ||
-        count > 50
-      ) {
-        return jsonResponse(
-          {
-            success: false,
-            error: "Question count must be between 1 and 50."
-          },
-          400
-        );
+      if (!Number.isInteger(count) || count < 1 || count > 50) {
+        return jsonResponse({
+          success: false,
+          error: "Question count must be between 1 and 50."
+        }, 400);
       }
 
       const allowedTypes = [
@@ -707,13 +600,10 @@ export default {
       ];
 
       if (!allowedTypes.includes(questionType)) {
-        return jsonResponse(
-          {
-            success: false,
-            error: "Invalid question type."
-          },
-          400
-        );
+        return jsonResponse({
+          success: false,
+          error: "Invalid question type."
+        }, 400);
       }
 
       const prompt = buildPrompt({
@@ -721,10 +611,7 @@ export default {
         count
       });
 
-      const data = await generateWithFallback(
-        apiKey,
-        prompt
-      );
+      const data = await generateWithFallback(apiKey, prompt);
 
       const questions = validateQuestions(
         data,
@@ -734,32 +621,22 @@ export default {
 
       return jsonResponse({
         success: true,
-
         paperTitle:
           clean(data.paperTitle) ||
           clean(input.title) ||
           "Mathematics Practice Paper",
-
         questions
       });
 
     } catch (error) {
+      console.error("Question generation failed:", error.message);
 
-      console.error(
-        "Question generation failed:",
-        error.message
-      );
-
-      return jsonResponse(
-        {
-          success: false,
-
-          error:
-            error.message ||
-            "Question generation failed. Please try again."
-        },
-        500
-      );
+      return jsonResponse({
+        success: false,
+        error:
+          error.message ||
+          "Question generation failed. Please try again."
+      }, 500);
     }
   }
 };
