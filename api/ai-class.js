@@ -13,10 +13,18 @@ const SCHEMA = {
         properties: {
           heading: { type: "STRING" },
           narration: { type: "STRING" },
-          boardText: { type: "ARRAY", items: { type: "STRING" } },
+          boardText: {
+            type: "ARRAY",
+            items: { type: "STRING" }
+          },
           durationHint: { type: "STRING" }
         },
-        required: ["heading", "narration", "boardText", "durationHint"]
+        required: [
+          "heading",
+          "narration",
+          "boardText",
+          "durationHint"
+        ]
       }
     }
   },
@@ -66,9 +74,9 @@ export default async function handler(req, res) {
     }
 
     const prompt = `
-You are an expert Mathematics teacher at an Indian EdTech academy.
+You are an expert ${subject} teacher at an Indian EdTech academy.
 
-Create a complete teaching video lesson.
+Create a professional teaching video lesson.
 
 Subject: ${subject}
 Class/Batch: ${className}
@@ -80,35 +88,50 @@ Target duration: ${duration} minutes
 Create 6 to 10 scenes in proper teaching order.
 
 TEACHING REQUIREMENTS:
-
-- Begin with a friendly introduction.
+- Start with a friendly introduction.
 - Explain the concept from basics.
 - Explain definitions and formulas.
 - Include at least two worked examples.
 - Show calculations step by step.
-- Include intermediate mathematical steps.
-- Explain the logic behind every important step.
+- Explain the logic behind important steps.
 - End with a recap.
+- Use ${language} throughout narration.
 - Keep narration natural for AI voice.
-- Use ${language} throughout the narration.
-- Do not invent mathematical facts.
 - Verify all mathematical calculations.
+- Do not invent mathematical facts.
 
 DIGITAL BOARD REQUIREMENTS:
-
-- Each scene must have a short heading.
-- boardText must be an array of short individual lines.
-- Do not put the entire explanation in one line.
-- Use readable mathematical symbols.
-- Use symbols like √, π, ∫, ≤, ≥, ² and ³.
-- Avoid LaTeX commands.
+- boardText MUST be an array of individual short lines.
+- Each array item must be one separate board line.
+- Do not put a complete paragraph in one item.
+- Keep lines in the same order as the teacher narration.
+- Break definitions into short readable points.
+- Break mathematical calculations into separate steps.
+- Keep formulas on separate lines.
+- Use symbols such as √, π, ∫, ≤, ≥, ² and ³.
+- Do not use LaTeX commands.
 - Do not use HTML or Markdown.
+- Avoid unrelated decorative text.
+- Prefer 3 to 10 board lines per scene.
+- Narration should explain the board lines in order.
 
-Return only JSON matching the supplied schema.
+EXAMPLE:
+boardText:
+[
+  "Let A = {1, 2, 3, 4}",
+  "A is a finite set",
+  "Number of elements = 4",
+  "Therefore n(A) = 4"
+]
+
+Return only valid JSON matching the supplied schema.
 `;
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 55000);
+    const timeout = setTimeout(
+      () => controller.abort(),
+      55000
+    );
 
     let response;
 
@@ -147,13 +170,16 @@ Return only JSON matching the supplied schema.
 
       return send(res, response.status, {
         success: false,
-        error: raw?.error?.message || "Gemini API request failed."
+        error:
+          raw?.error?.message ||
+          "Gemini API request failed."
       });
     }
 
-    const generatedText = raw?.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("");
+    const generatedText =
+      raw?.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("");
 
     if (!generatedText) {
       throw new Error("Gemini returned an empty lesson.");
@@ -161,21 +187,40 @@ Return only JSON matching the supplied schema.
 
     const lesson = JSON.parse(generatedText);
 
-    if (!Array.isArray(lesson.scenes) || lesson.scenes.length < 2) {
-      throw new Error("AI did not generate enough lesson scenes.");
+    if (
+      !Array.isArray(lesson.scenes) ||
+      lesson.scenes.length < 2
+    ) {
+      throw new Error(
+        "AI did not generate enough lesson scenes."
+      );
     }
 
-    const scenes = lesson.scenes.map((scene, index) => ({
-      heading: String(scene.heading || `Scene ${index + 1}`),
-      narration: String(scene.narration || ""),
-      boardText: Array.isArray(scene.boardText)
-        ? scene.boardText.join("\n")
-        : String(scene.boardText || ""),
-      durationHint: String(scene.durationHint || "")
-    }));
+    const scenes = lesson.scenes.map((scene, index) => {
+      const boardLines = Array.isArray(scene.boardText)
+        ? scene.boardText
+        : String(scene.boardText || "").split(/\r?\n/);
 
-    if (scenes.some(scene => !scene.narration.trim())) {
-      throw new Error("One or more scenes have empty narration.");
+      return {
+        heading: String(
+          scene.heading || `Scene ${index + 1}`
+        ),
+        narration: String(scene.narration || ""),
+        boardText: boardLines
+          .map(line => String(line).trim())
+          .filter(Boolean)
+          .slice(0, 18)
+          .join("\n"),
+        durationHint: String(scene.durationHint || "")
+      };
+    });
+
+    if (
+      scenes.some(scene => !scene.narration.trim())
+    ) {
+      throw new Error(
+        "One or more scenes have empty narration."
+      );
     }
 
     return send(res, 200, {
@@ -193,11 +238,15 @@ Return only JSON matching the supplied schema.
   } catch (error) {
     console.error("AI lesson generation error:", error);
 
-    return send(res, error.name === "AbortError" ? 504 : 500, {
-      success: false,
-      error: error.name === "AbortError"
-        ? "Gemini request timed out. Please try again."
-        : error.message || "AI lesson generation failed."
-    });
+    return send(
+      res,
+      error.name === "AbortError" ? 504 : 500,
+      {
+        success: false,
+        error: error.name === "AbortError"
+          ? "Gemini request timed out. Please try again."
+          : error.message || "AI lesson generation failed."
+      }
+    );
   }
 }
