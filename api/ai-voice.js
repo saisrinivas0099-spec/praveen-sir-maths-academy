@@ -1,116 +1,85 @@
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store"
-    }
-  });
-}
-
-export default {
-  async fetch(request) {
-    if (request.method !== "POST") {
-      return json({ success: false, error: "POST only" }, 405);
-    }
-
-    try {
-      const key = process.env.GEMINI_API_KEY;
-
-      if (!key) {
-        return json({
-          success: false,
-          error: "GEMINI_API_KEY is missing."
-        }, 500);
-      }
-
-      const input = await request.json();
-      const text = String(input.text || "").trim();
-      const voice = String(input.voice || "Kore");
-      const style = String(input.style || "Clear, friendly Indian mathematics teacher");
-
-      if (!text) {
-        return json({
-          success: false,
-          error: "Narration text is empty."
-        }, 400);
-      }
-
-      if (text.length > 7000) {
-        return json({
-          success: false,
-          error: "Narration is too long. Generate shorter scenes."
-        }, 400);
-      }
-
-      const response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": key
-          },
-          body: JSON.stringify({
-            contents: [{
-              role: "user",
-              parts: [{
-                text,
-                speechMetadata: { style }
-              }]
-            }],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: {
-                    voiceName: voice
-                  }
-                }
-              }
-            }
-          })
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        return json({
-          success: false,
-          error: result?.error?.message || "Gemini voice generation failed."
-        }, response.status);
-      }
-
-      const audioPart = result?.candidates?.[0]?.content?.parts
-        ?.find(part => part.inlineData?.data);
-
-      if (!audioPart) {
-        throw new Error("Gemini did not return audio.");
-      }
-
-      const audioBytes = Buffer.from(
-        audioPart.inlineData.data,
-        "base64"
-      );
-
-      return new Response(audioBytes, {
-        status: 200,
-        headers: {
-          "Content-Type": audioPart.inlineData.mimeType || "audio/wav",
-          "Content-Length": String(audioBytes.length),
-          "Cache-Control": "no-store"
-        }
-      });
-
-    } catch (error) {
-      console.error("AI voice error:", error);
-
-      return json({
-        success: false,
-        error: error.message || "Voice generation failed."
-      }, 500);
-    }
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
   }
-};
+
+  try {
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    const voiceId = process.env.ELEVENLABS_VOICE_ID;
+    const modelId =
+      process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
+
+    if (!apiKey || !voiceId) {
+      return res.status(500).json({
+        error: "ElevenLabs API key or Voice ID is missing in Vercel Environment Variables."
+      });
+    }
+
+    const { text, language } = req.body || {};
+
+    if (!text || typeof text !== "string" || !text.trim()) {
+      return res.status(400).json({
+        error: "Please provide narration text."
+      });
+    }
+
+    if (text.length > 10000) {
+      return res.status(400).json({
+        error: "Text is too long. Please split the lesson into smaller sections."
+      });
+    }
+
+    const response = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
+      {
+        method: "POST",
+        headers: {
+          "xi-api-key": apiKey,
+          "Content-Type": "application/json",
+          "Accept": "audio/mpeg"
+        },
+        body: JSON.stringify({
+          text: text.trim(),
+          model_id: modelId,
+          voice_settings: {
+            stability: 0.45,
+            similarity_boost: 0.80,
+            style: 0.25,
+            use_speaker_boost: true
+          }
+        })
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+
+      console.error("ElevenLabs error:", errorText);
+
+      return res.status(response.status).json({
+        error: "ElevenLabs voice generation failed.",
+        details: errorText.slice(0, 1000)
+      });
+    }
+
+    const audioBuffer = Buffer.from(
+      await response.arrayBuffer()
+    );
+
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Content-Length", audioBuffer.length);
+    res.setHeader("Cache-Control", "no-store");
+
+    return res.status(200).send(audioBuffer);
+
+  } catch (error) {
+    console.error("AI Voice API error:", error);
+
+    return res.status(500).json({
+      error: error.message || "Internal server error."
+    });
+  }
+}
