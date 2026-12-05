@@ -2,33 +2,40 @@
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({
-      error: "Method not allowed"
+      success: false,
+      message: "Method not allowed"
     });
   }
 
   try {
+    const {
+      text,
+      language = "English"
+    } = req.body || {};
+
+    if (!text || !text.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Text is required"
+      });
+    }
+
     const apiKey = process.env.ELEVENLABS_API_KEY;
-    const voiceId = process.env.ELEVENLABS_VOICE_ID;
-    const modelId =
-      process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
+
+    // Telugu -> Bunty
+    // English -> Raju
+    const selectedLanguage = language.toLowerCase();
+
+    const voiceId =
+      selectedLanguage.includes("telugu") ||
+      selectedLanguage.includes("te")
+        ? process.env.ELEVENLABS_TELUGU_VOICE_ID
+        : process.env.ELEVENLABS_ENGLISH_VOICE_ID;
 
     if (!apiKey || !voiceId) {
       return res.status(500).json({
-        error: "ElevenLabs API key or Voice ID is missing in Vercel Environment Variables."
-      });
-    }
-
-    const { text, language } = req.body || {};
-
-    if (!text || typeof text !== "string" || !text.trim()) {
-      return res.status(400).json({
-        error: "Please provide narration text."
-      });
-    }
-
-    if (text.length > 10000) {
-      return res.status(400).json({
-        error: "Text is too long. Please split the lesson into smaller sections."
+        success: false,
+        message: "ElevenLabs API key or voice ID is missing"
       });
     }
 
@@ -42,10 +49,12 @@ export default async function handler(req, res) {
           "Accept": "audio/mpeg"
         },
         body: JSON.stringify({
-          text: text.trim(),
-          model_id: modelId,
+          text: text.slice(0, 10000),
+          model_id:
+            process.env.ELEVENLABS_MODEL_ID ||
+            "eleven_multilingual_v2",
           voice_settings: {
-            stability: 0.45,
+            stability: 0.55,
             similarity_boost: 0.80,
             style: 0.25,
             use_speaker_boost: true
@@ -55,13 +64,12 @@ export default async function handler(req, res) {
     );
 
     if (!response.ok) {
-      const errorText = await response.text();
-
-      console.error("ElevenLabs error:", errorText);
+      const error = await response.text();
 
       return res.status(response.status).json({
-        error: "ElevenLabs voice generation failed.",
-        details: errorText.slice(0, 1000)
+        success: false,
+        message: "ElevenLabs voice generation failed",
+        error
       });
     }
 
@@ -70,16 +78,19 @@ export default async function handler(req, res) {
     );
 
     res.setHeader("Content-Type", "audio/mpeg");
-    res.setHeader("Content-Length", audioBuffer.length);
-    res.setHeader("Cache-Control", "no-store");
+    res.setHeader(
+      "Content-Disposition",
+      'inline; filename="academy-voice.mp3"'
+    );
 
     return res.status(200).send(audioBuffer);
 
   } catch (error) {
-    console.error("AI Voice API error:", error);
+    console.error("AI Voice Error:", error);
 
     return res.status(500).json({
-      error: error.message || "Internal server error."
+      success: false,
+      message: error.message
     });
   }
 }
