@@ -144,8 +144,8 @@ async function readPptxSlides(file) {
     if (!target) continue;
 
     const slidePath = target.startsWith("/")
-      ? target.slice(1)
-      : "ppt/" + target.replace(/^\\.\\//, "");
+  ? target.slice(1)
+  : "ppt/" + target.replace(/^\.\//, "");
 
     const slideFile = zip.file(slidePath);
     if (!slideFile) continue;
@@ -340,8 +340,8 @@ export default function LiveClasses() {
       setScenes(imported);
       setActiveScene(0);
       setPptFileName(file.name);
-      setTitle(file.name.replace(/\\.pptx$/i, ""));
-      setTopic(file.name.replace(/\\.pptx$/i, ""));
+      setTitle(file.name.replace(/\.pptx$/i, ""));
+      setTopic(file.name.replace(/\.pptx$/i, ""));
       setAudioUrl("");
       notify(imported.length + " slides imported. Review narration and generate AI voice.");
     } catch (error) {
