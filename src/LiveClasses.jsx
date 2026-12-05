@@ -174,6 +174,7 @@ export default function LiveClasses() {
   const [messageType, setMessageType] = useState("");
 
   const [audioUrl, setAudioUrl] = useState("");
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState("");
   const [browserSpeaking, setBrowserSpeaking] = useState(false);
 
   const [exportStatus, setExportStatus] = useState("");
@@ -193,12 +194,34 @@ export default function LiveClasses() {
     };
   }, [audioUrl]);
 
+  useEffect(() => {
+    return () => {
+      if (videoPreviewUrl && videoPreviewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(videoPreviewUrl);
+      }
+    };
+  }, [videoPreviewUrl]);
+
+  function clearVideoPreview() {
+    setVideoPreviewUrl(oldUrl => {
+      if (oldUrl && oldUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(oldUrl);
+      }
+      return "";
+    });
+
+    setExportStatus("");
+    setExportProgress(0);
+  }
+
   function notify(text, type = "success") {
     setMessage(text);
     setMessageType(type);
   }
 
   function updateScene(index, key, value) {
+    clearVideoPreview();
+
     setScenes(old => old.map((scene, i) =>
       i === index ? { ...scene, [key]: value } : scene
     ));
@@ -248,10 +271,12 @@ export default function LiveClasses() {
         boardText: scene.boardText || scene.board_text || scene.content || ""
       }));
 
+      clearVideoPreview();
       setScenes(formatted);
       setActiveScene(0);
       setTitle(title || `${topic} - ${className}`);
       setAudioUrl("");
+
       notify("AI lesson generated successfully!");
     } catch (error) {
       notify(error.message || "Lesson generation failed.", "error");
@@ -280,10 +305,12 @@ export default function LiveClasses() {
 
       if (!response.ok) {
         let error = "AI voice generation failed.";
+
         try {
           const data = await response.json();
           error = data.error || data.message || error;
         } catch {}
+
         throw new Error(error);
       }
 
@@ -296,12 +323,14 @@ export default function LiveClasses() {
           throw new Error(data.error || "Audio URL not found.");
         }
 
+        clearVideoPreview();
         setAudioUrl(data.audioUrl);
       } else {
         const blob = await response.blob();
 
         if (!blob.size) throw new Error("Empty audio response.");
 
+        clearVideoPreview();
         setAudioUrl(URL.createObjectURL(blob));
       }
 
@@ -343,6 +372,7 @@ export default function LiveClasses() {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
+
     setBrowserSpeaking(false);
   }
 
@@ -365,19 +395,25 @@ export default function LiveClasses() {
     };
 
     const updated = [item, ...readClasses()];
+
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     setClasses(updated);
+
     notify("Class saved in this browser's Student Library.");
   }
 
   function deleteClass(id) {
     const updated = readClasses().filter(item => item.id !== id);
+
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     setClasses(updated);
+
     notify("Class deleted.");
   }
 
   function addScene() {
+    clearVideoPreview();
+
     const next = [
       ...scenes,
       {
@@ -397,7 +433,10 @@ export default function LiveClasses() {
       return;
     }
 
+    clearVideoPreview();
+
     const next = scenes.filter((_, i) => i !== index);
+
     setScenes(next);
     setActiveScene(Math.min(index, next.length - 1));
   }
@@ -410,27 +449,40 @@ export default function LiveClasses() {
     const ffmpeg = new FFmpeg();
 
     ffmpeg.on("progress", ({ progress }) => {
-      setExportProgress(Math.max(0, Math.min(100, Math.round(progress * 100))));
+      setExportProgress(
+        Math.max(0, Math.min(100, Math.round(progress * 100)))
+      );
     });
 
-    const baseURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm";
+    const baseURL =
+      "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm";
 
     await ffmpeg.load({
-      coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
-      wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm")
+      coreURL: await toBlobURL(
+        `${baseURL}/ffmpeg-core.js`,
+        "text/javascript"
+      ),
+      wasmURL: await toBlobURL(
+        `${baseURL}/ffmpeg-core.wasm`,
+        "application/wasm"
+      )
     });
 
     ffmpegRef.current = ffmpeg;
+
     return ffmpeg;
   }
 
-  async function downloadMP4() {
+  async function createVideoPreview() {
     if (!scenes.length) {
       notify("Create a lesson before downloading.", "error");
       return;
     }
 
-    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+    if (
+      !window.MediaRecorder ||
+      !HTMLCanvasElement.prototype.captureStream
+    ) {
       notify("Please use the latest desktop Chrome browser.", "error");
       return;
     }
@@ -447,18 +499,27 @@ export default function LiveClasses() {
 
     try {
       const canvas = document.createElement("canvas");
+
       canvas.width = 1280;
       canvas.height = 720;
 
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas is not available.");
+
+      if (!ctx) {
+        throw new Error("Canvas is not available.");
+      }
 
       const sceneWeights = scenes.map(scene => {
-        const words = (scene.narration || "").trim().split(/\s+/).filter(Boolean).length;
+        const words = (scene.narration || "")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean).length;
+
         return Math.max(4, words / 2.4);
       });
 
       const totalWeight = sceneWeights.reduce((a, b) => a + b, 0);
+
       let totalDuration = totalWeight;
 
       if (audioUrl) {
@@ -467,11 +528,18 @@ export default function LiveClasses() {
 
         await new Promise((resolve, reject) => {
           audioElement.onloadedmetadata = resolve;
-          audioElement.onerror = () => reject(new Error("Could not load generated audio."));
+
+          audioElement.onerror = () => {
+            reject(new Error("Could not load generated audio."));
+          };
+
           audioElement.load();
         });
 
-        if (Number.isFinite(audioElement.duration) && audioElement.duration > 0) {
+        if (
+          Number.isFinite(audioElement.duration) &&
+          audioElement.duration > 0
+        ) {
           totalDuration = audioElement.duration;
         }
       }
@@ -482,7 +550,10 @@ export default function LiveClasses() {
 
       stream = canvas.captureStream(30);
 
-      if (audioElement && typeof audioElement.captureStream === "function") {
+      if (
+        audioElement &&
+        typeof audioElement.captureStream === "function"
+      ) {
         audioStream = audioElement.captureStream();
 
         audioStream.getAudioTracks().forEach(track => {
@@ -490,7 +561,9 @@ export default function LiveClasses() {
         });
       }
 
-      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+      const mimeType = MediaRecorder.isTypeSupported(
+        "video/webm;codecs=vp9"
+      )
         ? "video/webm;codecs=vp9"
         : "video/webm";
 
@@ -503,10 +576,20 @@ export default function LiveClasses() {
 
       recordingPromise = new Promise((resolve, reject) => {
         recorder.ondataavailable = event => {
-          if (event.data && event.data.size) chunks.push(event.data);
+          if (event.data && event.data.size) {
+            chunks.push(event.data);
+          }
         };
-        recorder.onerror = () => reject(new Error("Browser video recording failed."));
-        recorder.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
+
+        recorder.onerror = () => {
+          reject(new Error("Browser video recording failed."));
+        };
+
+        recorder.onstop = () => {
+          resolve(
+            new Blob(chunks, { type: "video/webm" })
+          );
+        };
       });
 
       recorder.start(1000);
@@ -516,6 +599,7 @@ export default function LiveClasses() {
       }
 
       const startedAt = performance.now();
+
       let sceneIndex = 0;
       let sceneStartedAt = 0;
 
@@ -525,13 +609,20 @@ export default function LiveClasses() {
 
           while (
             sceneIndex < sceneDurations.length - 1 &&
-            elapsed >= sceneStartedAt + sceneDurations[sceneIndex]
+            elapsed >=
+              sceneStartedAt + sceneDurations[sceneIndex]
           ) {
             sceneStartedAt += sceneDurations[sceneIndex];
             sceneIndex += 1;
           }
 
-          drawBoard(ctx, scenes[sceneIndex], sceneIndex, scenes.length, className);
+          drawBoard(
+            ctx,
+            scenes[sceneIndex],
+            sceneIndex,
+            scenes.length,
+            className
+          );
 
           setExportStatus(
             `Creating video: Scene ${sceneIndex + 1} of ${scenes.length}`
@@ -547,7 +638,9 @@ export default function LiveClasses() {
         requestAnimationFrame(render);
       });
 
-      if (audioElement) audioElement.pause();
+      if (audioElement) {
+        audioElement.pause();
+      }
 
       recorder.stop();
 
@@ -577,36 +670,49 @@ export default function LiveClasses() {
       ];
 
       if (hasAudio) {
-        args.push("-c:a", "aac", "-b:a", "128k", "-shortest");
+        args.push(
+          "-c:a", "aac",
+          "-b:a", "128k",
+          "-shortest"
+        );
       } else {
         args.push("-an");
       }
 
-      args.push("-movflags", "+faststart", "output.mp4");
+      args.push(
+        "-movflags",
+        "+faststart",
+        "output.mp4"
+      );
 
       await ffmpeg.exec(args);
 
       const output = await ffmpeg.readFile("output.mp4");
-      const mp4Blob = new Blob([output], { type: "video/mp4" });
+
+      const mp4Blob = new Blob(
+        [output],
+        { type: "video/mp4" }
+      );
 
       if (!mp4Blob.size) {
         throw new Error("MP4 conversion returned an empty file.");
       }
 
       const url = URL.createObjectURL(mp4Blob);
-      const anchor = document.createElement("a");
 
-      anchor.href = url;
-      anchor.download = `${safeFileName(title || topic)}.mp4`;
+      setVideoPreviewUrl(oldUrl => {
+        if (oldUrl && oldUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(oldUrl);
+        }
 
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
+        return url;
+      });
 
-      setExportStatus("MP4 download started successfully!");
+      setExportStatus(
+        "Video preview is ready. Play it before downloading."
+      );
+
       setExportProgress(100);
-
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
 
       try {
         await ffmpeg.deleteFile("input.webm");
@@ -614,7 +720,10 @@ export default function LiveClasses() {
       } catch {}
     } catch (error) {
       console.error("MP4 export error:", error);
-      setExportStatus(error.message || "MP4 export failed.");
+
+      setExportStatus(
+        error.message || "MP4 export failed."
+      );
     } finally {
       if (recorder && recorder.state !== "inactive") {
         try {
@@ -627,11 +736,34 @@ export default function LiveClasses() {
         audioElement.src = "";
       }
 
-      if (stream) stream.getTracks().forEach(track => track.stop());
-      if (audioStream) audioStream.getTracks().forEach(track => track.stop());
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+
+      if (audioStream) {
+        audioStream.getTracks().forEach(track => track.stop());
+      }
 
       setExporting(false);
     }
+  }
+
+  function downloadPreviewMP4() {
+    if (!videoPreviewUrl) {
+      notify("First create the video preview.", "error");
+      return;
+    }
+
+    const anchor = document.createElement("a");
+
+    anchor.href = videoPreviewUrl;
+    anchor.download = `${safeFileName(title || topic)}.mp4`;
+
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
+    setExportStatus("MP4 download started.");
   }
 
   const currentScene = scenes[activeScene] || scenes[0];
@@ -645,7 +777,10 @@ export default function LiveClasses() {
           <h2>Live Classes</h2>
           <p>AI-powered Mathematics Video Class Creator</p>
         </div>
-        <span className="live-tag">PRAVEEN SIR MATHS ACADEMY</span>
+
+        <span className="live-tag">
+          PRAVEEN SIR MATHS ACADEMY
+        </span>
       </div>
 
       <div className="live-tabs">
@@ -655,6 +790,7 @@ export default function LiveClasses() {
         >
           Teacher / Admin Studio
         </button>
+
         <button
           className={`live-tab ${tab === "students" ? "active" : ""}`}
           onClick={() => {
@@ -667,7 +803,15 @@ export default function LiveClasses() {
       </div>
 
       {message && (
-        <div className={`live-status ${messageType === "error" ? "error" : messageType === "success" ? "success" : ""}`}>
+        <div
+          className={`live-status ${
+            messageType === "error"
+              ? "error"
+              : messageType === "success"
+                ? "success"
+                : ""
+          }`}
+        >
           {message}
         </div>
       )}
@@ -690,7 +834,10 @@ export default function LiveClasses() {
               <div className="live-row">
                 <div className="live-field">
                   <label>Subject</label>
-                  <select value={subject} onChange={e => setSubject(e.target.value)}>
+                  <select
+                    value={subject}
+                    onChange={e => setSubject(e.target.value)}
+                  >
                     <option>Mathematics</option>
                     <option>Physics</option>
                     <option>Other</option>
@@ -699,7 +846,10 @@ export default function LiveClasses() {
 
                 <div className="live-field">
                   <label>Class / Batch</label>
-                  <select value={className} onChange={e => setClassName(e.target.value)}>
+                  <select
+                    value={className}
+                    onChange={e => setClassName(e.target.value)}
+                  >
                     <option>Intermediate 1st Year</option>
                     <option>Intermediate 2nd Year</option>
                     <option>JEE Main</option>
@@ -723,7 +873,10 @@ export default function LiveClasses() {
               <div className="live-row">
                 <div className="live-field">
                   <label>Language</label>
-                  <select value={language} onChange={e => setLanguage(e.target.value)}>
+                  <select
+                    value={language}
+                    onChange={e => setLanguage(e.target.value)}
+                  >
                     <option>English</option>
                     <option>Telugu</option>
                   </select>
@@ -731,7 +884,10 @@ export default function LiveClasses() {
 
                 <div className="live-field">
                   <label>Duration</label>
-                  <select value={duration} onChange={e => setDuration(e.target.value)}>
+                  <select
+                    value={duration}
+                    onChange={e => setDuration(e.target.value)}
+                  >
                     <option value="10">10 Minutes</option>
                     <option value="20">20 Minutes</option>
                     <option value="30">30 Minutes</option>
@@ -747,25 +903,38 @@ export default function LiveClasses() {
                 onClick={generateLesson}
                 disabled={loading}
               >
-                {loading ? "Generating..." : "✨ Generate Lesson with AI"}
+                {loading
+                  ? "Generating..."
+                  : "✨ Generate Lesson with AI"}
               </button>
 
               <div style={{ marginTop: 22 }}>
                 <h3>🎙️ AI Voice Studio</h3>
+
                 <div className="live-actions">
                   <button
                     className="live-btn live-primary"
                     onClick={generateVoice}
                     disabled={voiceLoading}
                   >
-                    {voiceLoading ? "Generating Voice..." : "Generate AI Voice"}
+                    {voiceLoading
+                      ? "Generating Voice..."
+                      : "Generate AI Voice"}
                   </button>
 
-                  <button className="live-btn live-secondary" onClick={browserVoice}>
-                    {browserSpeaking ? "Playing..." : "Browser Voice Preview"}
+                  <button
+                    className="live-btn live-secondary"
+                    onClick={browserVoice}
+                  >
+                    {browserSpeaking
+                      ? "Playing..."
+                      : "Browser Voice Preview"}
                   </button>
 
-                  <button className="live-btn live-danger" onClick={stopVoice}>
+                  <button
+                    className="live-btn live-danger"
+                    onClick={stopVoice}
+                  >
                     Stop
                   </button>
                 </div>
@@ -780,39 +949,116 @@ export default function LiveClasses() {
               </div>
 
               <div className="live-actions">
-                <button className="live-btn live-dark" onClick={publishClass}>
+                <button
+                  className="live-btn live-dark"
+                  onClick={publishClass}
+                >
                   Publish to Student Library
                 </button>
               </div>
 
+              {/* VIDEO PREVIEW AND DOWNLOAD */}
+
               <div className="live-download">
-                <h3>🎬 Download Video as MP4</h3>
+                <h3>🎬 Video Preview & MP4 Download</h3>
+
                 <p className="live-muted">
-                  Create a 720p video from your lesson slides. Generated AI voice can be included.
+                  Create the final video, watch the preview and download
+                  the same MP4 file.
                 </p>
 
                 <button
                   className="live-btn live-primary"
                   style={{ width: "100%", marginTop: 8 }}
-                  onClick={downloadMP4}
+                  onClick={createVideoPreview}
                   disabled={exporting || !scenes.length}
                 >
-                  {exporting ? "Creating MP4..." : "⬇ Download MP4 Video"}
+                  {exporting
+                    ? "Creating Video Preview..."
+                    : "▶ Create Video Preview"}
                 </button>
 
                 {exportStatus && (
-                  <div className="live-status" style={{ marginBottom: 0 }}>
+                  <div
+                    className="live-status"
+                    style={{ marginBottom: 0 }}
+                  >
                     {exportStatus}
+
                     {exporting && (
                       <div className="live-progress">
-                        <span style={{ width: `${exportProgress}%` }} />
+                        <span
+                          style={{
+                            width: `${exportProgress}%`
+                          }}
+                        />
                       </div>
                     )}
                   </div>
                 )}
 
-                <p className="live-muted" style={{ marginBottom: 0, marginTop: 10 }}>
-                  First use downloads the browser video converter. Conversion may take time and memory.
+                {videoPreviewUrl && (
+                  <div style={{ marginTop: 18 }}>
+                    <h3>Your Final Video Preview</h3>
+
+                    <video
+                      key={videoPreviewUrl}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      src={videoPreviewUrl}
+                      style={{
+                        width: "100%",
+                        maxHeight: 460,
+                        display: "block",
+                        background: "#000",
+                        borderRadius: 12
+                      }}
+                    />
+
+                    <div className="live-actions">
+                      <button
+                        className="live-btn live-primary"
+                        onClick={downloadPreviewMP4}
+                      >
+                        ⬇ Download This MP4
+                      </button>
+
+                      <button
+                        className="live-btn live-secondary"
+                        onClick={() => {
+                          const player = document.querySelector(
+                            ".live-download video"
+                          );
+
+                          if (player) {
+                            player.currentTime = 0;
+                            player.play();
+                          }
+                        }}
+                      >
+                        ↻ Replay
+                      </button>
+
+                      <button
+                        className="live-btn live-danger"
+                        onClick={clearVideoPreview}
+                      >
+                        Clear Preview
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <p
+                  className="live-muted"
+                  style={{
+                    marginBottom: 0,
+                    marginTop: 10
+                  }}
+                >
+                  Previewలో చూసిన అదే MP4 ఫైల్ డౌన్‌లోడ్ అవుతుంది.
+                  First conversion may take time and memory.
                 </p>
               </div>
             </section>
@@ -822,20 +1068,31 @@ export default function LiveClasses() {
 
               <div className="live-board">
                 <small>PRAVEEN SIR MATHS ACADEMY</small>
-                <h2>{currentScene?.heading || "Lesson Preview"}</h2>
+
+                <h2>
+                  {currentScene?.heading || "Lesson Preview"}
+                </h2>
+
                 <div className="live-board-content">
-                  {currentScene?.boardText || "Your digital board content will appear here."}
+                  {currentScene?.boardText ||
+                    "Your digital board content will appear here."}
                 </div>
+
                 <div className="live-board-footer">
                   {subject} • {className}
                 </div>
               </div>
 
-              <div className="live-actions" style={{ alignItems: "center" }}>
+              <div
+                className="live-actions"
+                style={{ alignItems: "center" }}
+              >
                 <button
                   className="live-btn live-secondary"
                   disabled={activeScene === 0}
-                  onClick={() => setActiveScene(v => Math.max(0, v - 1))}
+                  onClick={() =>
+                    setActiveScene(v => Math.max(0, v - 1))
+                  }
                 >
                   ← Previous
                 </button>
@@ -847,25 +1104,44 @@ export default function LiveClasses() {
                 <button
                   className="live-btn live-primary"
                   disabled={activeScene >= scenes.length - 1}
-                  onClick={() => setActiveScene(v => Math.min(scenes.length - 1, v + 1))}
+                  onClick={() =>
+                    setActiveScene(v =>
+                      Math.min(scenes.length - 1, v + 1)
+                    )
+                  }
                 >
                   Next →
                 </button>
               </div>
 
               <div className="live-progress">
-                <span style={{ width: `${((activeScene + 1) / scenes.length) * 100}%` }} />
+                <span
+                  style={{
+                    width: `${
+                      ((activeScene + 1) / scenes.length) * 100
+                    }%`
+                  }}
+                />
               </div>
             </section>
           </div>
 
-          <section className="live-card" style={{ marginTop: 18 }}>
+          <section
+            className="live-card"
+            style={{ marginTop: 18 }}
+          >
             <div className="live-header">
               <div>
-                <h3 style={{ marginBottom: 5 }}>📚 Lesson Scene Editor</h3>
+                <h3 style={{ marginBottom: 5 }}>
+                  📚 Lesson Scene Editor
+                </h3>
                 <p>Edit board content and teacher narration.</p>
               </div>
-              <button className="live-btn live-secondary" onClick={addScene}>
+
+              <button
+                className="live-btn live-secondary"
+                onClick={addScene}
+              >
                 + Add Scene
               </button>
             </div>
@@ -875,14 +1151,26 @@ export default function LiveClasses() {
                 {scenes.map((scene, index) => (
                   <div
                     key={index}
-                    className={`live-scene ${activeScene === index ? "selected" : ""}`}
+                    className={`live-scene ${
+                      activeScene === index ? "selected" : ""
+                    }`}
                     onClick={() => setActiveScene(index)}
                   >
-                    <strong>{index + 1}. {scene.heading}</strong>
-                    <p>{scene.narration?.slice(0, 120) || "No narration"}</p>
+                    <strong>
+                      {index + 1}. {scene.heading}
+                    </strong>
+
+                    <p>
+                      {scene.narration?.slice(0, 120) ||
+                        "No narration"}
+                    </p>
+
                     <button
                       className="live-btn live-danger"
-                      style={{ marginTop: 9, padding: "6px 10px" }}
+                      style={{
+                        marginTop: 9,
+                        padding: "6px 10px"
+                      }}
                       onClick={e => {
                         e.stopPropagation();
                         removeScene(index);
@@ -897,26 +1185,47 @@ export default function LiveClasses() {
               <div>
                 <div className="live-field">
                   <label>Scene Heading</label>
+
                   <input
                     value={currentScene?.heading || ""}
-                    onChange={e => updateScene(activeScene, "heading", e.target.value)}
+                    onChange={e =>
+                      updateScene(
+                        activeScene,
+                        "heading",
+                        e.target.value
+                      )
+                    }
                   />
                 </div>
 
                 <div className="live-field">
                   <label>Teacher Narration</label>
+
                   <textarea
                     value={currentScene?.narration || ""}
-                    onChange={e => updateScene(activeScene, "narration", e.target.value)}
+                    onChange={e =>
+                      updateScene(
+                        activeScene,
+                        "narration",
+                        e.target.value
+                      )
+                    }
                     placeholder="Teacher explanation..."
                   />
                 </div>
 
                 <div className="live-field">
                   <label>Digital Board Content</label>
+
                   <textarea
                     value={currentScene?.boardText || ""}
-                    onChange={e => updateScene(activeScene, "boardText", e.target.value)}
+                    onChange={e =>
+                      updateScene(
+                        activeScene,
+                        "boardText",
+                        e.target.value
+                      )
+                    }
                     placeholder="Enter definitions, examples and formulas..."
                     style={{ minHeight: 140 }}
                   />
@@ -932,6 +1241,7 @@ export default function LiveClasses() {
               <h3>🎓 Student Library</h3>
               <p>Classes published in this browser.</p>
             </div>
+
             <button
               className="live-btn live-secondary"
               onClick={() => setClasses(readClasses())}
@@ -943,7 +1253,10 @@ export default function LiveClasses() {
           {classes.length === 0 ? (
             <div className="live-empty">
               <strong>No published classes yet</strong>
-              <p>Teacher/Admin publish chesina classes ikkada display avutayi.</p>
+              <p>
+                Teacher/Admin publish chesina classes ikkada
+                display avutayi.
+              </p>
             </div>
           ) : (
             classes.map(item => (
@@ -962,12 +1275,14 @@ export default function LiveClasses() {
 
 function StudentClass({ item, onDelete }) {
   const [index, setIndex] = useState(0);
+
   const scenes = item.scenes || [];
   const scene = scenes[index];
 
   return (
     <div className="live-class">
       <h3>{item.title}</h3>
+
       <p className="live-muted">
         {item.subject} • {item.className} • {item.duration} minutes
       </p>
@@ -977,15 +1292,31 @@ function StudentClass({ item, onDelete }) {
 
       {scene && (
         <>
-          <div className="live-board" style={{ marginTop: 14 }}>
+          <div
+            className="live-board"
+            style={{ marginTop: 14 }}
+          >
             <small>PRAVEEN SIR MATHS ACADEMY</small>
+
             <h2>{scene.heading}</h2>
-            <div className="live-board-content">{scene.boardText}</div>
+
+            <div className="live-board-content">
+              {scene.boardText}
+            </div>
           </div>
 
           <div style={{ marginTop: 14 }}>
-            <strong style={{ fontSize: 12 }}>Teacher Explanation</strong>
-            <p style={{ fontSize: 14, lineHeight: 1.8, whiteSpace: "pre-wrap" }}>
+            <strong style={{ fontSize: 12 }}>
+              Teacher Explanation
+            </strong>
+
+            <p
+              style={{
+                fontSize: 14,
+                lineHeight: 1.8,
+                whiteSpace: "pre-wrap"
+              }}
+            >
               {scene.narration}
             </p>
           </div>
@@ -1018,8 +1349,15 @@ function StudentClass({ item, onDelete }) {
 
                 window.speechSynthesis.cancel();
 
-                const speech = new SpeechSynthesisUtterance(scene.narration || "");
-                speech.lang = item.language === "Telugu" ? "te-IN" : "en-IN";
+                const speech = new SpeechSynthesisUtterance(
+                  scene.narration || ""
+                );
+
+                speech.lang =
+                  item.language === "Telugu"
+                    ? "te-IN"
+                    : "en-IN";
+
                 speech.rate = 0.9;
 
                 window.speechSynthesis.speak(speech);
@@ -1032,7 +1370,10 @@ function StudentClass({ item, onDelete }) {
       )}
 
       <div className="live-actions">
-        <button className="live-btn live-danger" onClick={onDelete}>
+        <button
+          className="live-btn live-danger"
+          onClick={onDelete}
+        >
           Delete Class
         </button>
       </div>
