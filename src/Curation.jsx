@@ -131,6 +131,21 @@ function getAnswerKeyLabel(answer, options = []) {
   return value;
 }
 
+function getAnswerDetails(answer, options = []) {
+  const value = String(answer || "").trim();
+  if (!value) return { label: "Answer not provided", optionText: "" };
+
+  const letterMatch = value.match(/^(?:option\\s*)?[\\(\\[]?([A-D])[\\)\\].:]?$/i);
+  const index = letterMatch
+    ? letterMatch[1].toUpperCase().charCodeAt(0) - 65
+    : options.findIndex(option => String(option).trim().toLowerCase() === value.toLowerCase());
+
+  if (index >= 0 && index < options.length) {
+    return { label: `Option (${String.fromCharCode(65 + index)})`, optionText: options[index] };
+  }
+  return { label: "Final Answer", optionText: value };
+}
+
 // ======================================================
 // MATHEMATICS RENDERER
 // ======================================================
@@ -1344,6 +1359,120 @@ export default function Curation({ mode = "DPP" }) {
             overflow:visible !important;
           }
         }
+
+
+        /* PROFESSIONAL PDF DESIGN OVERRIDES */
+        .print-banner {
+          background:#fff !important;
+          color:#173B70 !important;
+          border:0 !important;
+          border-bottom:3px solid #D5A52C !important;
+          padding:0 0 12px !important;
+          margin:0 0 20px !important;
+          -webkit-print-color-adjust:exact;
+          print-color-adjust:exact;
+        }
+        .print-banner .academy-name,
+        .print-banner > div { display:none !important; }
+        .print-banner h2 {
+          margin:0 !important;
+          color:#173B70 !important;
+          font-size:22px !important;
+          font-weight:800 !important;
+        }
+        .question-card {
+          background:#fff !important;
+          border:0 !important;
+          border-bottom:1px solid #e2e8f0 !important;
+          border-left:3px solid #D5A52C !important;
+          border-radius:0 !important;
+          padding:12px 10px 15px !important;
+          margin:0 0 14px !important;
+          break-inside:avoid;
+          page-break-inside:avoid;
+          -webkit-print-color-adjust:exact;
+          print-color-adjust:exact;
+        }
+        .question-text {
+          color:#174A91 !important;
+          font-size:14px;
+          line-height:1.9;
+          white-space:pre-wrap;
+          overflow-wrap:break-word;
+        }
+        .question-text .katex,
+        .question-text .katex * { color:#111827 !important; }
+        .options-grid {
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:9px 18px;
+          margin-top:12px;
+          color:#303846;
+          font-size:13px;
+          line-height:1.8;
+        }
+        .options-grid .katex,
+        .options-grid .katex * { color:#111827 !important; }
+        .answer-panel {
+          margin-top:13px !important;
+          padding:13px 15px !important;
+          background:#FFF5DF !important;
+          border-left:4px solid #D98A19 !important;
+          border-radius:7px !important;
+          color:#8A5700 !important;
+          font-size:12px;
+          line-height:1.9;
+          -webkit-print-color-adjust:exact;
+          print-color-adjust:exact;
+        }
+        .answer-heading,
+        .solution-heading {
+          color:#8A5700 !important;
+          font-weight:800;
+        }
+        .solution-heading { margin-top:10px; }
+        .solution-content {
+          margin-top:7px;
+          color:#704500 !important;
+          line-height:1.9;
+          white-space:pre-wrap;
+        }
+        .final-answer {
+          margin-top:10px;
+          padding:9px 12px;
+          background:#E7F5EB !important;
+          border-left:4px solid #18733B;
+          border-radius:6px;
+          color:#18733B !important;
+          font-weight:800;
+          -webkit-print-color-adjust:exact;
+          print-color-adjust:exact;
+        }
+        .final-answer .katex,
+        .final-answer .katex * { color:#18733B !important; }
+        .final-footer { display:none !important; }
+        @media print {
+          body { background:#fff !important; }
+          .print-banner {
+            display:block !important;
+            background:#fff !important;
+            border-bottom:3px solid #D5A52C !important;
+            margin-bottom:17px !important;
+            padding-bottom:11px !important;
+          }
+          .print-banner h2 { color:#173B70 !important; font-size:18pt !important; }
+          .question-text { color:#174A91 !important; font-size:11pt !important; }
+          .options-grid { grid-template-columns:1fr 1fr !important; }
+          .answer-panel {
+            background:#FFF5DF !important;
+            color:#8A5700 !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+          .final-answer { background:#E7F5EB !important; color:#18733B !important; }
+          .katex-display { overflow:visible !important; margin:6px 0 !important; }
+          .katex { font-size:1em !important; }
+        }
       `}</style>
 
       {/* HEADER */}
@@ -2169,33 +2298,7 @@ export default function Curation({ mode = "DPP" }) {
           {/* Preview banner: hidden in PDF */}
 
           <div className="print-banner">
-            <div className="academy-name">
-              PRAVEEN SIR MATHS ACADEMY
-            </div>
-
-            <h2 style={{
-              margin:"9px 0 7px",
-              fontSize:22,
-              color:"#fff"
-            }}>
-              {paperTitle || title}
-            </h2>
-
-            <div style={{
-              fontSize:11,
-              color:"#E2EAF5",
-              lineHeight:1.8
-            }}>
-              {examName} · {subject} · {selectedChapters.join(", ")}
-            </div>
-
-            <div style={{
-              fontSize:11,
-              marginTop:7,
-              color:"#fff"
-            }}>
-              {mode} · Questions: {questions.length}
-            </div>
+            <h2>{selectedChapters.join(", ") || "Mathematics"}</h2>
           </div>
 
           {questions.map((q, i) => (
@@ -2215,22 +2318,12 @@ export default function Curation({ mode = "DPP" }) {
 
               </div>
 
-              <div style={{
-                fontSize:14,
-                lineHeight:1.9,
-                whiteSpace:"pre-wrap"
-              }}>
+              <div className="question-text">
                 <MathText text={q.question || ""} />
               </div>
 
               {q.options && q.options.length > 0 && (
-                <div style={{
-                  display:"grid",
-                  gridTemplateColumns:"1fr 1fr",
-                  gap:8,
-                  marginTop:10,
-                  fontSize:13
-                }}>
+                <div className="options-grid">
                   {q.options.map((option, j) => (
                     <div key={j}>
                       ({String.fromCharCode(65 + j)}){" "}
@@ -2241,33 +2334,29 @@ export default function Curation({ mode = "DPP" }) {
               )}
 
               {showAnswers && (
-                <div className="answer-panel" style={{ fontSize:12 }}>
-                  <div>
-                    <strong style={{ color:"#102B50" }}>
-                      Answer:
-                    </strong>{" "}
-                    <MathText
-                      text={q.answer || "Not provided – verify manually."}
-                    />
+                <div className="answer-panel">
+                  <div className="answer-heading">
+                    Answer:{" "}
+                    <MathText text={q.answer || "Not provided – verify manually."} />
                   </div>
 
-                  <div style={{
-                    marginTop:8,
-                    whiteSpace:"pre-wrap",
-                    lineHeight:1.9
-                  }}>
-                    <strong style={{ color:"#102B50" }}>
-                      Solution:
-                    </strong>
+                  <div className="solution-heading">Solution:</div>
+                  <div className="solution-content">
+                    <MathText text={q.solution || "Not provided – add solution manually."} />
+                  </div>
 
-                    <div style={{ marginTop:5 }}>
-                      <MathText
-                        text={
-                          q.solution ||
-                          "Not provided – add solution manually."
-                        }
-                      />
-                    </div>
+                  <div className="final-answer">
+                    {(() => {
+                      const details = getAnswerDetails(q.answer, q.options || []);
+                      return (
+                        <>
+                          {details.label}
+                          {details.optionText && (
+                            <>{" — "}<MathText text={details.optionText} /></>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
