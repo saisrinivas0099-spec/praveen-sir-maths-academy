@@ -14,7 +14,8 @@ import { createWorker } from "tesseract.js";
 import {
   EXAMS,
   getChapters,
-  getTopics
+  getTopics,
+  getSubtopics
 } from "./syllabusData";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -482,6 +483,9 @@ export default function Curation({ mode = "DPP" }) {
   const [selectedChapters, setSelectedChapters] = useState([]);
   const [chapterDropdownOpen, setChapterDropdownOpen] = useState(false);
   const [selectedTopics, setSelectedTopics] = useState([]);
+  const [topicDropdownOpen, setTopicDropdownOpen] = useState(false);
+  const [selectedSubtopics, setSelectedSubtopics] = useState([]);
+  const [subtopicDropdownOpen, setSubtopicDropdownOpen] = useState(false);
 
   const [count, setCount] = useState(
     mode === "DPP" ? 10 : 25
@@ -531,6 +535,17 @@ export default function Curation({ mode = "DPP" }) {
     );
   }, [exam, selectedChapters]);
 
+  const subtopicOptions = useMemo(() => {
+    return selectedTopics.flatMap(key => {
+      const [chapterName, topicName] = key.split("|||");
+      return getSubtopics(exam, chapterName, topicName).map(subtopic => ({
+        chapter: chapterName,
+        topic: topicName,
+        subtopic
+      }));
+    });
+  }, [exam, selectedTopics]);
+
   const examName =
     EXAMS.find(x => x.id === exam)?.name || exam;
 
@@ -578,6 +593,15 @@ export default function Curation({ mode = "DPP" }) {
           subject,
           chapters: selectedChapters,
           topics: [...new Set(selectedTopics.map(value => value.split("|||")[1]))],
+          subtopics: [...new Set(selectedSubtopics.map(value => value.split("|||")[2]))],
+          topicSelections: selectedTopics.map(value => {
+            const [chapter, topic] = value.split("|||");
+            return { chapter, topic };
+          }),
+          subtopicSelections: selectedSubtopics.map(value => {
+            const [chapter, topic, subtopic] = value.split("|||");
+            return { chapter, topic, subtopic };
+          }),
           difficulties: selectedDifficulties,
           count,
           questionType,
@@ -1560,25 +1584,52 @@ export default function Curation({ mode = "DPP" }) {
                 </div>
               </Field>
 
-              <Field label="TOPICS (OPTIONAL · MULTIPLE)">
-                <select
-                  multiple
-                  size={7}
-                  style={{ ...inputStyle, minHeight:150 }}
-                  value={selectedTopics}
-                  disabled={!selectedChapters.length}
-                  onChange={e => setSelectedTopics(
-                    Array.from(e.target.selectedOptions, option => option.value)
-                  )}
-                >
-                  {topicOptions.map(item => {
-                    const key = `${item.chapter}|||${item.topic}`;
-                    return <option key={key} value={key}>{item.chapter} · {item.topic}</option>;
-                  })}
-                </select>
-                <div style={{ fontSize:10, color:"#64748b", marginTop:5 }}>
-                  Topics ఎంపిక చేయకపోతే ఎంచుకున్న Chaptersలోని అన్ని Topics ఉపయోగించబడతాయి.
+              <Field label="TOPICS · MULTI SELECT">
+                <div style={{ position:"relative", width:"100%" }}>
+                  <button type="button" className="secondary" disabled={!selectedChapters.length}
+                    onClick={() => setTopicDropdownOpen(open => !open)}
+                    style={{ width:"100%", minHeight:50, display:"flex", alignItems:"center", justifyContent:"space-between", gap:12, padding:"10px 13px", borderRadius:12, border:topicDropdownOpen ? "1.5px solid #4778e8" : "1px solid #d7e1ef", background:"linear-gradient(110deg,#ffffff,#f6f9ff)", color:"#18365f", textAlign:"left" }}>
+                    <span style={{ minWidth:0, display:"flex", flexDirection:"column", gap:3 }}>
+                      <span style={{ fontSize:12, fontWeight:850 }}>{selectedTopics.length ? `${selectedTopics.length} Topics Selected` : "Select Topics"}</span>
+                      <span style={{ fontSize:10, color:"#8190a6", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", maxWidth:"min(65vw,420px)" }}>{selectedTopics.length ? selectedTopics.map(key => key.split("|||")[1]).slice(0,2).join(" · ") + (selectedTopics.length > 2 ? ` +${selectedTopics.length-2} more` : "") : "Choose topics from selected chapters"}</span>
+                    </span>
+                    <span style={{ display:"flex", alignItems:"center", gap:9, flexShrink:0 }}><span style={{ background:"#eaf1ff", color:"#214b9b", borderRadius:999, padding:"5px 9px", fontSize:10, fontWeight:900 }}>{selectedTopics.length}/{topicOptions.length}</span><ChevronDown size={17} style={{ color:"#315ceb", transform:topicDropdownOpen ? "rotate(180deg)" : "none" }} /></span>
+                  </button>
+                  {topicDropdownOpen && <div style={{ position:"absolute", zIndex:29, top:"calc(100% + 7px)", left:0, right:0, padding:12, border:"1px solid #d8e3f2", borderRadius:14, background:"#fff", boxShadow:"0 16px 38px rgba(15,35,75,.16)" }}>
+                    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}><div style={{ color:"#18365f", fontSize:11, fontWeight:900 }}>CHOOSE TOPICS</div><div style={{ color:"#718198", fontSize:10, fontWeight:700 }}>{selectedTopics.length} selected</div></div>
+                    <div style={{ display:"flex", gap:7, marginBottom:10 }}>
+                      <button type="button" className="secondary" style={{ padding:"6px 10px", fontSize:10, borderRadius:8 }} onClick={() => setSelectedTopics(topicOptions.map(x => `${x.chapter}|||${x.topic}`))}> <CheckSquare size={12}/> Select All</button>
+                      <button type="button" className="secondary" style={{ padding:"6px 10px", fontSize:10, borderRadius:8 }} onClick={() => { setSelectedTopics([]); setSelectedSubtopics([]); }}>Clear All</button>
+                    </div>
+                    <div style={{ maxHeight:250, overflowY:"auto", display:"grid", gap:6 }}>
+                      {topicOptions.map((item,index) => { const key=`${item.chapter}|||${item.topic}`; const checked=selectedTopics.includes(key); return <label key={key} style={{ display:"flex", alignItems:"center", gap:10, minHeight:42, padding:"8px 10px", borderRadius:10, cursor:"pointer", border:checked?"1px solid #8eafff":"1px solid #e7edf5", background:checked?"linear-gradient(100deg,#edf4ff,#f8faff)":"#fff" }}>
+                        <input type="checkbox" checked={checked} onChange={() => { setSelectedTopics(old => checked ? old.filter(v=>v!==key) : [...old,key]); if(checked) setSelectedSubtopics(old=>old.filter(v=>!v.startsWith(key+"|||"))); }} style={{ width:18,height:18,accentColor:"#315ceb",flexShrink:0 }}/>
+                        <span style={{ color:checked?"#163c83":"#34445c",fontSize:12,fontWeight:checked?800:650,flex:1 }}><span style={{ color:"#8b9bb0",fontSize:10,marginRight:6 }}>{item.chapter} ·</span>{item.topic}</span>
+                        {checked && <CheckCircle2 size={15} style={{color:"#315ceb"}}/>}
+                      </label>; })}
+                    </div>
+                    <button type="button" className="primary" onClick={()=>setTopicDropdownOpen(false)} style={{width:"100%",marginTop:10,justifyContent:"center",borderRadius:9}}>Done · Apply Selection</button>
+                  </div>}
                 </div>
+                <div style={{ fontSize:10,color:"#64748b",marginTop:5 }}>Topics ఎంచుకోకపోతే selected Chapters లోని అన్ని Topics ఉపయోగించబడతాయి.</div>
+              </Field>
+
+              <Field label="SUBTOPICS · MULTI SELECT">
+                <div style={{ position:"relative", width:"100%" }}>
+                  <button type="button" className="secondary" disabled={!selectedTopics.length}
+                    onClick={() => setSubtopicDropdownOpen(open => !open)}
+                    style={{ width:"100%", minHeight:50, display:"flex", alignItems:"center", justifyContent:"space-between", gap:12, padding:"10px 13px", borderRadius:12, border:subtopicDropdownOpen ? "1.5px solid #4778e8" : "1px solid #d7e1ef", background:"linear-gradient(110deg,#ffffff,#f6f9ff)", color:"#18365f", textAlign:"left" }}>
+                    <span style={{ minWidth:0, display:"flex", flexDirection:"column", gap:3 }}><span style={{fontSize:12,fontWeight:850}}>{selectedSubtopics.length ? `${selectedSubtopics.length} Subtopics Selected` : "Select Subtopics"}</span><span style={{fontSize:10,color:"#8190a6",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:"min(65vw,420px)"}}>{selectedSubtopics.length ? selectedSubtopics.map(v=>v.split("|||")[2]).slice(0,2).join(" · ")+(selectedSubtopics.length>2?` +${selectedSubtopics.length-2} more`:"") : "Choose subtopics from selected topics"}</span></span>
+                    <span style={{display:"flex",alignItems:"center",gap:9,flexShrink:0}}><span style={{background:"#eaf1ff",color:"#214b9b",borderRadius:999,padding:"5px 9px",fontSize:10,fontWeight:900}}>{selectedSubtopics.length}/{subtopicOptions.length}</span><ChevronDown size={17} style={{color:"#315ceb",transform:subtopicDropdownOpen?"rotate(180deg)":"none"}}/></span>
+                  </button>
+                  {subtopicDropdownOpen && <div style={{position:"absolute",zIndex:28,top:"calc(100% + 7px)",left:0,right:0,padding:12,border:"1px solid #d8e3f2",borderRadius:14,background:"#fff",boxShadow:"0 16px 38px rgba(15,35,75,.16)"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}><div style={{color:"#18365f",fontSize:11,fontWeight:900}}>CHOOSE SUBTOPICS</div><div style={{color:"#718198",fontSize:10,fontWeight:700}}>{selectedSubtopics.length} selected</div></div>
+                    <div style={{display:"flex",gap:7,marginBottom:10}}><button type="button" className="secondary" style={{padding:"6px 10px",fontSize:10,borderRadius:8}} onClick={()=>setSelectedSubtopics(subtopicOptions.map(x=>`${x.chapter}|||${x.topic}|||${x.subtopic}`))}><CheckSquare size={12}/> Select All</button><button type="button" className="secondary" style={{padding:"6px 10px",fontSize:10,borderRadius:8}} onClick={()=>setSelectedSubtopics([])}>Clear All</button></div>
+                    <div style={{maxHeight:250,overflowY:"auto",display:"grid",gap:6}}>{subtopicOptions.map((item,index)=>{const key=`${item.chapter}|||${item.topic}|||${item.subtopic}`;const checked=selectedSubtopics.includes(key);return <label key={key} style={{display:"flex",alignItems:"center",gap:10,minHeight:40,padding:"8px 10px",borderRadius:10,cursor:"pointer",border:checked?"1px solid #8eafff":"1px solid #e7edf5",background:checked?"linear-gradient(100deg,#edf4ff,#f8faff)":"#fff"}}><input type="checkbox" checked={checked} onChange={()=>setSelectedSubtopics(old=>checked?old.filter(v=>v!==key):[...old,key])} style={{width:18,height:18,accentColor:"#315ceb",flexShrink:0}}/><span style={{color:checked?"#163c83":"#34445c",fontSize:12,fontWeight:checked?800:650,flex:1}}><span style={{color:"#8b9bb0",fontSize:10,marginRight:6}}>{item.topic} ·</span>{item.subtopic}</span>{checked&&<CheckCircle2 size={15} style={{color:"#315ceb"}}/>}</label>})}</div>
+                    <button type="button" className="primary" onClick={()=>setSubtopicDropdownOpen(false)} style={{width:"100%",marginTop:10,justifyContent:"center",borderRadius:9}}>Done · Apply Selection</button>
+                  </div>}
+                </div>
+                <div style={{fontSize:10,color:"#64748b",marginTop:5}}>Subtopics ఎంచుకోకపోతే selected Topics లోని అన్ని Subtopics పరిగణించబడతాయి.</div>
               </Field>
 
             </div>
@@ -2341,4 +2392,4 @@ export default function Curation({ mode = "DPP" }) {
       )}
     </div>
   );
-    }
+      }
