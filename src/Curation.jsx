@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 import {
   Sparkles, BookOpen, Calculator, WandSparkles, RefreshCw,
   Download, Loader2, Eye, CheckCircle2, AlertCircle,
-  FileText, ScanText, Trash2, Plus, Search, CheckSquare
+  FileText, ScanText, Trash2, Plus, Search, CheckSquare, ChevronDown
 } from "lucide-react";
 
 import { InlineMath, BlockMath } from "react-katex";
@@ -480,6 +480,7 @@ export default function Curation({ mode = "DPP" }) {
   const [exam, setExam] = useState("TG_EAPCET");
   const [subject, setSubject] = useState("Mathematics");
   const [selectedChapters, setSelectedChapters] = useState([]);
+  const [chapterDropdownOpen, setChapterDropdownOpen] = useState(false);
   const [selectedTopics, setSelectedTopics] = useState([]);
 
   const [count, setCount] = useState(
@@ -1440,26 +1441,122 @@ export default function Curation({ mode = "DPP" }) {
                 </select>
               </Field>
 
-              <Field label="CHAPTERS * (SELECT MULTIPLE)">
-                <select
-                  multiple
-                  size={7}
-                  style={{ ...inputStyle, minHeight:150 }}
-                  value={selectedChapters}
-                  onChange={e => {
-                    const values = Array.from(e.target.selectedOptions, option => option.value);
-                    setSelectedChapters(values);
-                    setSelectedTopics(old =>
-                      old.filter(value => values.includes(value.split("|||")[0]))
-                    );
-                  }}
-                >
-                  {chapters.map(x => (
-                    <option key={x.chapter} value={x.chapter}>{x.chapter}</option>
-                  ))}
-                </select>
-                <div style={{ fontSize:10, color:"#64748b", marginTop:5 }}>
-                  Multiple Chapters ఎంపిక చేయవచ్చు.
+              <Field label="CHAPTERS * · MULTI SELECT">
+                <div style={{ position:"relative", width:"100%" }}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => setChapterDropdownOpen(open => !open)}
+                    aria-expanded={chapterDropdownOpen}
+                    style={{
+                      width:"100%",
+                      minHeight:50,
+                      display:"flex",
+                      alignItems:"center",
+                      justifyContent:"space-between",
+                      gap:12,
+                      padding:"10px 13px",
+                      borderRadius:12,
+                      border:chapterDropdownOpen ? "1.5px solid #4778e8" : "1px solid #d7e1ef",
+                      background:"linear-gradient(110deg,#ffffff,#f6f9ff)",
+                      color:"#18365f",
+                      boxShadow:chapterDropdownOpen ? "0 0 0 3px rgba(49,92,235,.09)" : "0 3px 12px rgba(15,35,75,.04)",
+                      textAlign:"left"
+                    }}
+                  >
+                    <span style={{ minWidth:0, display:"flex", flexDirection:"column", gap:3 }}>
+                      <span style={{ fontSize:12, fontWeight:850 }}>
+                        {selectedChapters.length ? `${selectedChapters.length} Chapters Selected` : "Select Chapters"}
+                      </span>
+                      <span style={{ fontSize:10, color:"#8190a6", fontWeight:500, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", maxWidth:"min(65vw,420px)" }}>
+                        {selectedChapters.length ? selectedChapters.slice(0,2).join(" · ") + (selectedChapters.length > 2 ? ` +${selectedChapters.length - 2} more` : "") : "Choose one or more chapters from the list"}
+                      </span>
+                    </span>
+                    <span style={{ display:"flex", alignItems:"center", gap:9, flexShrink:0 }}>
+                      <span style={{ background:"#eaf1ff", color:"#214b9b", borderRadius:999, padding:"5px 9px", fontSize:10, fontWeight:900 }}>
+                        {selectedChapters.length}/{chapters.length}
+                      </span>
+                      <ChevronDown size={17} style={{ color:"#315ceb", transform:chapterDropdownOpen ? "rotate(180deg)" : "none", transition:"transform .18s" }} />
+                    </span>
+                  </button>
+
+                  {chapterDropdownOpen && (
+                    <div style={{
+                      position:"absolute",
+                      zIndex:30,
+                      top:"calc(100% + 7px)",
+                      left:0,
+                      right:0,
+                      padding:12,
+                      border:"1px solid #d8e3f2",
+                      borderRadius:14,
+                      background:"#fff",
+                      boxShadow:"0 16px 38px rgba(15,35,75,.16)"
+                    }}>
+                      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8, marginBottom:10 }}>
+                        <div style={{ color:"#18365f", fontSize:11, fontWeight:900 }}>CHOOSE CHAPTERS</div>
+                        <div style={{ color:"#718198", fontSize:10, fontWeight:700 }}>{selectedChapters.length} selected</div>
+                      </div>
+                      <div style={{ display:"flex", gap:7, marginBottom:10 }}>
+                        <button
+                          type="button"
+                          className="secondary"
+                          style={{ padding:"6px 10px", fontSize:10, borderRadius:8 }}
+                          onClick={() => setSelectedChapters(chapters.map(x => x.chapter))}
+                        >
+                          <CheckSquare size={12} /> Select All
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary"
+                          style={{ padding:"6px 10px", fontSize:10, borderRadius:8 }}
+                          onClick={() => { setSelectedChapters([]); setSelectedTopics([]); }}
+                        >
+                          Clear All
+                        </button>
+                      </div>
+                      <div style={{ maxHeight:260, overflowY:"auto", display:"grid", gridTemplateColumns:"1fr", gap:6, paddingRight:2 }}>
+                        {chapters.map((x, index) => {
+                          const checked = selectedChapters.includes(x.chapter);
+                          return (
+                            <label key={x.chapter} style={{
+                              display:"flex", alignItems:"center", gap:10,
+                              minHeight:43, padding:"8px 10px", borderRadius:10,
+                              cursor:"pointer",
+                              border:checked ? "1px solid #8eafff" : "1px solid #e7edf5",
+                              background:checked ? "linear-gradient(100deg,#edf4ff,#f8faff)" : "#fff"
+                            }}>
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => {
+                                  const next = checked
+                                    ? selectedChapters.filter(name => name !== x.chapter)
+                                    : [...selectedChapters, x.chapter];
+                                  setSelectedChapters(next);
+                                  if (checked) setSelectedTopics(old => old.filter(value => value.split("|||")[0] !== x.chapter));
+                                }}
+                                style={{ width:18, height:18, accentColor:"#315ceb", flexShrink:0, cursor:"pointer" }}
+                              />
+                              <span style={{ color:checked ? "#163c83" : "#34445c", fontSize:12, fontWeight:checked ? 800 : 650, lineHeight:1.35, flex:1 }}>
+                                <span style={{ color:checked ? "#315ceb" : "#9aa8ba", marginRight:7, fontSize:10 }}>{String(index + 1).padStart(2,"0")}</span>
+                                {x.chapter}
+                              </span>
+                              {checked && <CheckCircle2 size={15} style={{ color:"#315ceb", flexShrink:0 }} />}
+                            </label>
+                          );
+                        })}
+                      </div>
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => setChapterDropdownOpen(false)}
+                        style={{ width:"100%", marginTop:10, justifyContent:"center", borderRadius:9 }}
+                      >
+                        Done · Apply Selection
+                      </button>
+                    </div>
+                  )}
                 </div>
               </Field>
 
@@ -2244,4 +2341,4 @@ export default function Curation({ mode = "DPP" }) {
       )}
     </div>
   );
-                     }
+    }
