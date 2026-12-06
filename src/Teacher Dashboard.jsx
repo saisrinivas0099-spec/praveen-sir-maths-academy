@@ -23,9 +23,9 @@ const menu = [
   { name: "Students", icon: Users },
   { name: "Schedule", icon: CalendarDays },
   { name: "Performance", icon: BarChart3 },
-  { name: "Settings", icon: Settings },
   { name: "Planner & Books", icon: BookOpen },
-  { name: "Test Series", icon: ClipboardList }
+  { name: "Test Series", icon: ClipboardList },
+  { name: "Settings", icon: Settings }
 ];
 
 const stats = [
@@ -109,6 +109,8 @@ export default function TeacherDashboard() {
           padding: 22px 15px;
           display: flex;
           flex-direction: column;
+          overflow-y: auto;
+          overscroll-behavior: contain;
         }
 
         .td-brand {
