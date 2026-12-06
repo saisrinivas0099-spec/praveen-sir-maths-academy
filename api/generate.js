@@ -1,7 +1,7 @@
 
 const MODELS = [
   "gemini-3.8-flash",
-  "gemini-3.5-flash-lite"
+  "gemini-3.5-flash"
 ];
 
 export const maxDuration = 300;
@@ -27,7 +27,8 @@ const RESPONSE_SCHEMA = {
           answer: { type: "STRING" },
           solution: { type: "STRING" },
           difficulty: { type: "STRING" },
-          marks: { type: "INTEGER" }
+          chapter: { type: "STRING" },
+          topic: { type: "STRING" }
         },
         required: [
           "question",
@@ -35,7 +36,8 @@ const RESPONSE_SCHEMA = {
           "answer",
           "solution",
           "difficulty",
-          "marks"
+          "chapter",
+          "topic"
         ]
       }
     }
@@ -58,9 +60,14 @@ function clean(value, fallback = "") {
   return String(value).trim();
 }
 
-// =====================================================
-// SOLUTION FORMATTER
-// =====================================================
+function normalize(value) {
+  return clean(value)
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 function formatSolutionLines(value) {
   let solution = String(value || "")
@@ -70,114 +77,136 @@ function formatSolutionLines(value) {
 
   if (!solution) return "";
 
-  // Split paragraph sentences into separate lines
-  solution = solution
+  return solution
     .replace(/[ \t]+/g, " ")
     .replace(/([.!?])\s+(?=[A-Z(])/g, "$1\n")
     .replace(/;\s+/g, ";\n")
-    .replace(/\n{3,}/g, "\n\n");
-
-  return solution.trim();
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
-// =====================================================
-// MATHEMATICS QUESTION GENERATION PROMPT
-// =====================================================
+function normalizeInput(input) {
+  // Supports both the old single-selection frontend
+  // and the new multiple-selection frontend.
+
+  const chapters = Array.isArray(input.chapters)
+    ? input.chapters.map(clean).filter(Boolean)
+    : [clean(input.chapter)].filter(Boolean);
+
+  const rawTopics = Array.isArray(input.topics)
+    ? input.topics
+    : input.topic
+      ? [{ chapter: chapters[0] || "", topic: input.topic }]
+      : [];
+
+  const topics = rawTopics
+    .map(item => {
+      if (typeof item === "string") {
+        return {
+          chapter: chapters[0] || "",
+          topic: clean(item)
+        };
+      }
+
+      return {
+        chapter: clean(item.chapter, chapters[0] || ""),
+        topic: clean(item.topic)
+      };
+    })
+    .filter(item => item.topic);
+
+  const difficulties = Array.isArray(input.difficulties)
+    ? input.difficulties.map(clean).filter(Boolean)
+    : [clean(input.difficulty, "Mixed")];
+
+  return {
+    ...input,
+    chapters: [...new Set(chapters)],
+    topics,
+    difficulties: [...new Set(difficulties)]
+  };
+}
 
 function buildPrompt(input) {
   const includeSolutions = input.includeSolutions !== false;
+
+  const chapterList = input.chapters.join(", ");
+
+  const topicList = input.topics.length
+    ? input.topics.map(item =>
+        `${item.chapter}: ${item.topic}`
+      ).join("\n")
+    : "All relevant topics from the selected chapters";
+
+  const difficultyList = input.difficulties.join(", ");
 
   return `
 You are a senior Indian Mathematics examination question setter,
 Mathematics professor and question-bank creator.
 
-Generate accurate, original, examination-quality Mathematics questions.
+Create accurate, original, examination-quality Mathematics questions.
 
-========================
 EXAM DETAILS
-========================
-
+------------
 Exam: ${clean(input.exam, "General")}
 Subject: ${clean(input.subject, "Mathematics")}
-Chapter: ${clean(input.chapter)}
-Topic: ${clean(input.topic)}
-Subtopic: ${clean(input.subtopic, "All relevant subtopics")}
+Selected Chapters: ${chapterList}
+Selected Chapter-Topic Pairs:
+${topicList}
+
 Question Count: EXACTLY ${input.count}
-Difficulty: ${clean(input.difficulty, "Mixed")}
+Allowed Difficulties: ${difficultyList}
 Question Type: ${clean(input.questionType, "MCQ")}
-Marks: ${clean(input.marks, "1")}
 Paper Title: ${clean(input.title, "Mathematics Practice Paper")}
-Source Style: ${clean(input.sourceStyle, "Original examination-level questions")}
+Source Style: ${clean(input.sourceStyle, "Original Questions")}
 
-========================
-QUESTION GENERATION RULES
-========================
-
+IMPORTANT SELECTION RULES
+-------------------------
 1. Generate exactly ${input.count} questions.
-2. Every question must belong to the selected chapter.
-3. Every question must match the selected topic.
-4. Respect the selected subtopic wherever provided.
-5. Questions must be mathematically correct.
-6. Do not repeat questions or create near-duplicates.
-7. Do not generate incomplete or placeholder questions.
-8. Verify every answer independently.
-9. Match the requested difficulty and question type.
-10. Use proper examination-level language.
-11. Avoid unrelated chapters and ambiguous questions.
-12. Ensure every question has sufficient information.
+2. Every question must belong to one of the selected chapters.
+3. Every question must match one of the selected chapter-topic pairs.
+4. Do not invent additional chapters or topics.
+5. Each question must have a chapter and topic field.
+6. Difficulty must be one of: ${difficultyList}.
+7. Distribute questions reasonably across selected topics.
+8. Do not generate questions outside the selected syllabus.
+9. Do not include marks anywhere.
+10. Do not repeat questions or create near-duplicates.
+11. Verify mathematical correctness and answers.
+12. Do not create incomplete or placeholder questions.
 
-========================
 MATHEMATICAL LATEX RULES
-========================
-
+-------------------------
 The frontend uses KaTeX.
-
-NEVER return raw LaTeX commands without delimiters.
 
 Inline mathematics MUST use $...$.
 Standalone equations MUST use $$...$$.
 
-Correct examples:
-
+Examples:
 $\\frac{x}{2}$
-
 $\\sqrt{x+1}$
-
 $x^2+2x+1$
-
 $\\int f(x)\\,dx$
-
 $\\lim_{x\\to 0}\\frac{\\sin x}{x}$
 
-$$
-\\frac{x+1}{x-1}=2
-$$
+Use valid KaTeX-compatible LaTeX.
+Close all braces and delimiters.
+Never return raw LaTeX commands without delimiters.
 
-Rules:
-1. Use valid KaTeX-compatible LaTeX.
-2. Close all braces and delimiters.
-3. Preserve subscripts and superscripts.
-4. Use proper fractions, roots and mathematical symbols.
-5. Do not put normal sentences inside math delimiters.
-6. Do not return raw LaTeX commands.
-7. Do not put an entire paragraph inside an equation.
-
-========================
 QUESTION TYPE RULES
-========================
-
+-------------------
 MCQ:
 - Exactly four options.
 - Exactly one correct option.
 - No duplicate options.
-- Answer must clearly identify the correct option.
+- Answer must identify the correct option.
 
 Integer:
 - Give a definite numerical answer.
-- No unnecessary options.
+- Options may be empty.
 
 VSAQ:
-- Short-answer examination questions.
+- Short-answer questions.
 - Give concise answers.
 
 SAQ:
@@ -185,61 +214,26 @@ SAQ:
 - Include relevant calculations.
 
 LAQ:
-- Long-answer examination questions.
+- Long-answer questions.
 - Include necessary mathematical working.
 
 Mixed:
-- Generate a balanced variety of suitable question types.
+- Generate a balanced variety.
 
-========================
 SOLUTION REQUIREMENTS
-========================
-
+---------------------
 ${
   includeSolutions
     ? `
-VERY IMPORTANT: SOLUTIONS MUST BE LINE BY LINE.
-
-For EVERY question:
-
-1. Write approximately 6 to 7 short lines.
-2. NEVER write the complete solution as one paragraph.
-3. Every explanation must be on a separate line.
-4. Every calculation must be on a separate line.
-5. Every important equation must be on a separate line.
-6. Do not use Step 1, Step 2 or any numbered steps.
-7. Start with the relevant formula or concept.
-8. Show the required substitution.
-9. Show important simplification.
-10. End with a clear final answer.
-11. Use proper LaTeX delimiters.
-12. Keep each line short and readable.
-
-OUTPUT FORMAT EXAMPLE:
-
-Using the identity,
-
-$$
-(a+b)^2=a^2+2ab+b^2
-$$
-
-Substituting the given values,
-
-$$
-(2+3)^2=2^2+2(2)(3)+3^2
-$$
-
-$$
-=4+12+9=25
-$$
-
-Therefore, the required answer is $25$.
-
-IMPORTANT:
-- Preserve actual newline characters between lines in the solution string.
-- Do not combine these lines into a paragraph.
-- Do not use HTML tags or <br> tags.
-- Do not put numbered steps in the solution.
+For every question:
+1. Explain the mathematical concept.
+2. Show substitution and calculations.
+3. Use separate lines for important equations.
+4. Keep the solution readable and clear.
+5. End with the final answer.
+6. Use proper LaTeX delimiters.
+7. Avoid one long paragraph.
+8. Do not use numbered steps.
 `
     : `
 Return an empty string for every solution.
@@ -247,53 +241,30 @@ Do not generate solutions.
 `
 }
 
-========================
-DIFFICULTY LEVEL
-========================
+DIFFICULTY LEVELS
+-----------------
+Easy: Basic concepts and direct applications.
+Medium: Standard examination-level applications.
+Hard: Challenging questions involving multiple concepts.
 
-Easy:
-Basic concepts and direct applications.
-
-Medium:
-Standard examination-level applications.
-
-Hard:
-Challenging questions involving multiple concepts.
-
-Mixed:
-Balanced combination of Easy, Medium and Hard.
-
-========================
 FINAL QUALITY CHECK
-========================
-
-Before returning JSON, verify:
-
-1. Exact question count.
-2. Correct chapter and topic.
-3. Mathematical correctness.
-4. Correct final answers.
-5. Correct MCQ options.
-6. No duplicate questions.
-7. No incomplete questions.
-8. No raw LaTeX commands.
-9. All equations use proper delimiters.
-10. All mathematical braces are closed.
-11. Solutions are line-by-line.
-12. Solutions contain approximately 6 to 7 lines.
-13. No numbered solution steps.
-14. No paragraph-style solutions.
+-------------------
+- Exact question count.
+- Correct chapter and topic.
+- Allowed difficulty only.
+- Mathematical correctness.
+- Correct final answers.
+- Four distinct options for MCQs.
+- No duplicate questions.
+- No marks field.
+- No incomplete questions.
+- Valid LaTeX.
+- Clear solutions.
 
 Return ONLY valid JSON matching the supplied schema.
-Do not return markdown code fences.
-Do not return introductory text.
+Do not return markdown fences or introductory text.
 `;
-
 }
-
-// =====================================================
-// RESPONSE PARSER
-// =====================================================
 
 function parseModelResponse(raw) {
   if (!raw || typeof raw !== "string") {
@@ -315,25 +286,28 @@ function parseModelResponse(raw) {
   }
 }
 
-// =====================================================
-// QUESTION VALIDATION
-// =====================================================
-
-function validateQuestions(data, count, questionType) {
+function validateQuestions(data, input) {
   if (!data || !Array.isArray(data.questions)) {
     throw new Error("Questions array is missing.");
   }
 
-  if (data.questions.length !== count) {
+  if (data.questions.length !== input.count) {
     throw new Error(
-      `Expected ${count} questions but received ${data.questions.length}.`
+      `Expected ${input.count} questions but received ${data.questions.length}. Try generating fewer questions.`
     );
   }
 
   const seen = new Set();
-  const isMCQ = /mcq|multiple.choice/i.test(questionType);
+  const isMCQ = /mcq|multiple.choice/i.test(input.questionType);
 
-  const questions = data.questions.map((item, index) => {
+  const allowedDifficulties = input.difficulties.map(normalize);
+
+  const allowedPairs = input.topics.map(item => ({
+    chapter: normalize(item.chapter),
+    topic: normalize(item.topic)
+  }));
+
+  return data.questions.map((item, index) => {
     const question = clean(item.question);
     const answer = clean(item.answer);
     const solution = formatSolutionLines(item.solution);
@@ -341,6 +315,10 @@ function validateQuestions(data, count, questionType) {
     const options = Array.isArray(item.options)
       ? item.options.map(option => clean(option))
       : [];
+
+    const difficulty = clean(item.difficulty, "Medium");
+    const chapter = clean(item.chapter);
+    const topic = clean(item.topic);
 
     if (!question) {
       throw new Error(`Question ${index + 1} is empty.`);
@@ -350,16 +328,15 @@ function validateQuestions(data, count, questionType) {
       throw new Error(`Answer missing in question ${index + 1}.`);
     }
 
-    const normalized = question
-      .toLowerCase()
-      .replace(/\s+/g, " ")
-      .replace(/[^\p{L}\p{N}]/gu, "");
+    const normalizedQuestion = normalize(question);
 
-    if (seen.has(normalized)) {
-      throw new Error(`Duplicate question found at question ${index + 1}.`);
+    if (seen.has(normalizedQuestion)) {
+      throw new Error(
+        `Duplicate question found at question ${index + 1}.`
+      );
     }
 
-    seen.add(normalized);
+    seen.add(normalizedQuestion);
 
     if (isMCQ && options.length !== 4) {
       throw new Error(
@@ -367,10 +344,41 @@ function validateQuestions(data, count, questionType) {
       );
     }
 
-    if (isMCQ && new Set(options).size !== 4) {
+    if (isMCQ && new Set(options.map(normalize)).size !== 4) {
       throw new Error(
         `Question ${index + 1} contains duplicate options.`
       );
+    }
+
+    if (
+      allowedDifficulties.length &&
+      !allowedDifficulties.includes(normalize(difficulty))
+    ) {
+      throw new Error(
+        `Question ${index + 1} has an unselected difficulty: ${difficulty}.`
+      );
+    }
+
+    if (
+      input.chapters.length &&
+      !input.chapters.some(x => normalize(x) === normalize(chapter))
+    ) {
+      throw new Error(
+        `Question ${index + 1} has an invalid chapter: ${chapter}.`
+      );
+    }
+
+    if (allowedPairs.length) {
+      const validPair = allowedPairs.some(pair =>
+        pair.chapter === normalize(chapter) &&
+        pair.topic === normalize(topic)
+      );
+
+      if (!validPair) {
+        throw new Error(
+          `Question ${index + 1} has an invalid chapter-topic selection.`
+        );
+      }
     }
 
     return {
@@ -378,17 +386,12 @@ function validateQuestions(data, count, questionType) {
       options,
       answer,
       solution,
-      difficulty: clean(item.difficulty, "Medium"),
-      marks: Number(item.marks) || 1
+      difficulty,
+      chapter,
+      topic
     };
   });
-
-  return questions;
 }
-
-// =====================================================
-// GEMINI API CALL
-// =====================================================
 
 async function callOneModel(apiKey, prompt, model) {
   const controller = new AbortController();
@@ -409,7 +412,7 @@ async function callOneModel(apiKey, prompt, model) {
         systemInstruction: {
           parts: [{
             text:
-              "You are an expert Mathematics examination question setter. Return valid structured JSON only. Verify all calculations. Solutions must contain actual newline characters between short lines. Never return paragraph-style solutions. All mathematical expressions must use proper LaTeX delimiters."
+              "You are an expert Mathematics examination question setter. Return valid structured JSON only. Verify calculations. Follow the selected chapters, topics and difficulties exactly."
           }]
         },
         contents: [{
@@ -468,23 +471,15 @@ async function callOneModel(apiKey, prompt, model) {
   }
 }
 
-// =====================================================
-// MODEL FALLBACK AND RETRY
-// =====================================================
-
 async function generateWithFallback(apiKey, prompt) {
   let lastError = null;
 
   for (const model of MODELS) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        console.log(`Trying model: ${model}, attempt: ${attempt}`);
+        console.log(`Trying ${model}, attempt ${attempt}`);
 
-        const data = await callOneModel(apiKey, prompt, model);
-
-        console.log("Successful model:", model);
-
-        return data;
+        return await callOneModel(apiKey, prompt, model);
 
       } catch (error) {
         lastError = error;
@@ -502,23 +497,23 @@ async function generateWithFallback(apiKey, prompt) {
         if (!retryable) break;
 
         if (attempt < 2) {
-          await new Promise(resolve => setTimeout(resolve, 1500));
+          await new Promise(resolve =>
+            setTimeout(resolve, 1500)
+          );
         }
       }
     }
-
-    console.log("Switching to next model:", model);
   }
 
   if (lastError?.name === "AbortError") {
     throw new Error(
-      "Both Gemini models timed out. Please try fewer questions."
+      "Gemini request timed out. Please try fewer questions."
     );
   }
 
   if (lastError?.status === 429) {
     throw new Error(
-      "Gemini API rate limit reached. Please try again later."
+      "Gemini API quota or rate limit reached. Please try again later."
     );
   }
 
@@ -530,16 +525,12 @@ async function generateWithFallback(apiKey, prompt) {
 
   if (lastError?.status === 404) {
     throw new Error(
-      "Both Gemini model requests failed. Check model availability and API access."
+      "Gemini model is unavailable for this API key."
     );
   }
 
   throw lastError || new Error("Question generation failed.");
 }
-
-// =====================================================
-// VERCEL API HANDLER
-// =====================================================
 
 export default {
   async fetch(request) {
@@ -560,10 +551,10 @@ export default {
         }, 500);
       }
 
-      let input;
+      let rawInput;
 
       try {
-        input = await request.json();
+        rawInput = await request.json();
       } catch {
         return jsonResponse({
           success: false,
@@ -571,15 +562,15 @@ export default {
         }, 400);
       }
 
-      const chapter = clean(input.chapter);
-      const topic = clean(input.topic);
+      const input = normalizeInput(rawInput);
+
       const count = Number(input.count);
       const questionType = clean(input.questionType, "MCQ");
 
-      if (!chapter || !topic) {
+      if (!input.chapters.length) {
         return jsonResponse({
           success: false,
-          error: "Please select Chapter and Topic."
+          error: "Please select at least one chapter."
         }, 400);
       }
 
@@ -587,6 +578,30 @@ export default {
         return jsonResponse({
           success: false,
           error: "Question count must be between 1 and 50."
+        }, 400);
+      }
+
+      if (!input.difficulties.length) {
+        return jsonResponse({
+          success: false,
+          error: "Please select at least one difficulty."
+        }, 400);
+      }
+
+      const allowedDifficulties = [
+        "Easy",
+        "Medium",
+        "Hard"
+      ];
+
+      if (
+        input.difficulties.some(
+          value => !allowedDifficulties.includes(value)
+        )
+      ) {
+        return jsonResponse({
+          success: false,
+          error: "Invalid difficulty selection."
         }, 400);
       }
 
@@ -608,16 +623,20 @@ export default {
 
       const prompt = buildPrompt({
         ...input,
-        count
-      });
-
-      const data = await generateWithFallback(apiKey, prompt);
-
-      const questions = validateQuestions(
-        data,
         count,
         questionType
+      });
+
+      const data = await generateWithFallback(
+        apiKey,
+        prompt
       );
+
+      const questions = validateQuestions(data, {
+        ...input,
+        count,
+        questionType
+      });
 
       return jsonResponse({
         success: true,
@@ -629,7 +648,10 @@ export default {
       });
 
     } catch (error) {
-      console.error("Question generation failed:", error.message);
+      console.error(
+        "Question generation failed:",
+        error.message
+      );
 
       return jsonResponse({
         success: false,
