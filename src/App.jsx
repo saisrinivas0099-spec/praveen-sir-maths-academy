@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import TeacherDashboard from "./Teacher Dashboard.jsx";
 import PlannerBooks from "./PlannerBooks.jsx";
-import TestSeries from "./TestSeries";
+import TestSeries from "./Testseries.jsx";
 
 export default function App() {
   const [page, setPage] = useState("dashboard");
