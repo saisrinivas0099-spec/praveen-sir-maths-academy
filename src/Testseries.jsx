@@ -42,12 +42,10 @@ export default function TestSeries() {
   useEffect(() => { localStorage.setItem(STORE_KEY + "_results", JSON.stringify(history)); }, [history]);
   useEffect(() => {
     if (!activeTest || result) return;
-    const timer = setInterval(() => setSecondsLeft(s => {
-      if (s <= 1) { clearInterval(timer); finishTest(true); return 0; }
-      return s - 1;
-    }), 1000);
-    return () => clearInterval(timer);
-  }, [activeTest, result]);
+    if (secondsLeft <= 0) { finishTest(true); return; }
+    const timer = setTimeout(() => setSecondsLeft(s => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [activeTest, result, secondsLeft, answers]);
 
   const allTests = useMemo(() => series.flatMap(s => (s.tests || []).map(t => ({ ...t, seriesId: s.id, seriesTitle: s.title, exam: s.exam }))), [series]);
   const publishedTests = allTests.filter(t => t.status === "published");
