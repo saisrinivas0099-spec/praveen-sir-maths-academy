@@ -14,8 +14,7 @@ import { createWorker } from "tesseract.js";
 import {
   EXAMS,
   getChapters,
-  getTopics,
-  getSubtopics
+  getTopics
 } from "./syllabusData";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -470,20 +469,6 @@ function splitQuestionCandidates(text, page, bookName) {
   return blocks;
 }
 
-function matchesOptionalFilters(question, topic, subtopic) {
-  const normalizedQuestion = normalizeText(question);
-
-  const filters = [topic, subtopic]
-    .filter(Boolean)
-    .map(normalizeText)
-    .filter(x => x.length > 2);
-
-  if (!filters.length) return true;
-
-  return filters.some(term =>
-    normalizedQuestion.includes(term)
-  );
-}
 
 // ======================================================
 // MAIN CURATION COMPONENT
@@ -494,17 +479,15 @@ export default function Curation({ mode = "DPP" }) {
 
   const [exam, setExam] = useState("TG_EAPCET");
   const [subject, setSubject] = useState("Mathematics");
-  const [chapter, setChapter] = useState("");
-  const [topic, setTopic] = useState("");
-  const [subtopic, setSubtopic] = useState("");
+  const [selectedChapters, setSelectedChapters] = useState([]);
+  const [selectedTopics, setSelectedTopics] = useState([]);
 
   const [count, setCount] = useState(
     mode === "DPP" ? 10 : 25
   );
 
-  const [difficulty, setDifficulty] = useState("Mixed");
+  const [selectedDifficulties, setSelectedDifficulties] = useState(["Easy", "Medium", "Hard"]);
   const [questionType, setQuestionType] = useState("MCQ");
-  const [marks, setMarks] = useState(1);
   const [sourceStyle, setSourceStyle] = useState("Original Questions");
   const [includeSolutions, setIncludeSolutions] = useState(true);
 
@@ -538,20 +521,17 @@ export default function Curation({ mode = "DPP" }) {
     [exam]
   );
 
-  const topics = useMemo(
-    () => getTopics(exam, chapter),
-    [exam, chapter]
-  );
-
-  const subtopics = useMemo(
-    () => getSubtopics(exam, chapter, topic),
-    [exam, chapter, topic]
-  );
+  const topicOptions = useMemo(() => {
+    return selectedChapters.flatMap(chapterName =>
+      getTopics(exam, chapterName).map(item => ({
+        chapter: chapterName,
+        topic: item.topic
+      }))
+    );
+  }, [exam, selectedChapters]);
 
   const examName =
     EXAMS.find(x => x.id === exam)?.name || exam;
-
-  const allChapterNames = chapters.map(x => x.chapter);
 
   // ====================================================
   // EDIT QUESTIONS
@@ -573,8 +553,12 @@ export default function Curation({ mode = "DPP" }) {
     setError("");
     setNotice("");
 
-    if (!chapter) {
-      setError("దయచేసి Chapter ఎంపిక చేయండి.");
+    if (!selectedChapters.length) {
+      setError("దయచేసి కనీసం ఒక Chapter ఎంపిక చేయండి.");
+      return;
+    }
+    if (!selectedDifficulties.length) {
+      setError("దయచేసి కనీసం ఒక Difficulty ఎంపిక చేయండి.");
       return;
     }
 
@@ -591,13 +575,11 @@ export default function Curation({ mode = "DPP" }) {
           mode,
           exam: examName,
           subject,
-          chapter,
-          topic: topic || "",
-          subtopic: subtopic || "",
+          chapters: selectedChapters,
+          topics: [...new Set(selectedTopics.map(value => value.split("|||")[1]))],
+          difficulties: selectedDifficulties,
           count,
-          difficulty,
           questionType,
-          marks,
           title,
           sourceStyle,
           includeSolutions
@@ -669,55 +651,35 @@ export default function Curation({ mode = "DPP" }) {
     setCandidates([]);
     setSelectedCandidates([]);
 
-    if (!chapter) {
-      setError("దయచేసి Chapter ఎంపిక చేయండి.");
+    if (!selectedChapters.length) {
+      setError("దయచేసి కనీసం ఒక Chapter ఎంపిక చేయండి.");
       return;
     }
-
     if (!selectedBook) {
       setError("దయచేసి Book PDF ఎంపిక చేయండి.");
       return;
     }
 
     setExtracting(true);
-
     let worker = null;
 
     try {
       const stored = await getStoredBook(selectedBook);
-
       if (!stored?.blob) {
-        throw new Error(
-          "ఈ PDF browser storage లో లేదు. Planner & Books లో మళ్లీ upload చేయండి."
-        );
+        throw new Error("ఈ PDF browser storage లో లేదు. Planner & Books లో మళ్లీ upload చేయండి.");
       }
 
       setProgress("Opening PDF...");
-
       const buffer = await stored.blob.arrayBuffer();
-
-      const pdf = await pdfjsLib.getDocument({
-        data: new Uint8Array(buffer)
-      }).promise;
-
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
       const totalPages = pdf.numPages;
-
-      let startPage = -1;
-      let endPage = totalPages + 1;
-
       const pageTexts = new Map();
 
-      for (
-        let pageNo = 1;
-        pageNo <= totalPages;
-        pageNo++
-      ) {
-        setProgress(
-          `Finding chapter: page ${pageNo} / ${totalPages}`
-        );
-
+      // Read all pages so that selected chapters can be extracted even
+      // when they are separated by other chapters in the same PDF.
+      for (let pageNo = 1; pageNo <= totalPages; pageNo++) {
+        setProgress(`Reading PDF: page ${pageNo} / ${totalPages}`);
         const page = await pdf.getPage(pageNo);
-
         let pageText = await getPageText(page);
 
         if (pageText.trim().length < 35 && ocrEnabled) {
@@ -725,34 +687,9 @@ export default function Curation({ mode = "DPP" }) {
             setProgress("Starting English OCR...");
             worker = await createWorker("eng");
           }
-
           pageText = await getOcrText(page, worker);
         }
-
         pageTexts.set(pageNo, pageText);
-
-        if (startPage === -1) {
-          if (isSelectedChapterHeading(pageText, chapter)) {
-            startPage = pageNo;
-            setProgress(
-              `Chapter heading found on page ${pageNo}.`
-            );
-          }
-
-          continue;
-        }
-
-        if (
-          pageNo > startPage &&
-          isOtherChapterHeading(
-            pageText,
-            chapter,
-            allChapterNames
-          )
-        ) {
-          endPage = pageNo;
-          break;
-        }
       }
 
       if (worker) {
@@ -760,66 +697,52 @@ export default function Curation({ mode = "DPP" }) {
         worker = null;
       }
 
-      if (startPage === -1) {
-        throw new Error(
-          `"${chapter}" heading ఈ PDFలో గుర్తించబడలేదు.`
-        );
+      const allChapterNames = chapters.map(item => item.chapter);
+      const ranges = [];
+
+      for (const chapterName of selectedChapters) {
+        let startPage = -1;
+        let endPage = totalPages + 1;
+
+        for (let pageNo = 1; pageNo <= totalPages; pageNo++) {
+          const pageText = pageTexts.get(pageNo) || "";
+          if (startPage === -1) {
+            if (isSelectedChapterHeading(pageText, chapterName)) startPage = pageNo;
+            continue;
+          }
+          if (
+            pageNo > startPage &&
+            isOtherChapterHeading(pageText, chapterName, allChapterNames)
+          ) {
+            endPage = pageNo;
+            break;
+          }
+        }
+
+        if (startPage !== -1) {
+          ranges.push({ chapter: chapterName, startPage, endPage: endPage - 1 });
+        }
       }
 
-      const lastPage = endPage - 1;
+      if (!ranges.length) {
+        throw new Error("ఎంచుకున్న Chapters headings ఈ PDFలో గుర్తించబడలేదు. PDF text/OCR మరియు chapter heading పేర్లు పరిశీలించండి.");
+      }
+
       let found = [];
-
-      for (
-        let pageNo = startPage;
-        pageNo <= lastPage;
-        pageNo++
-      ) {
-        setProgress(
-          `Extracting questions: page ${pageNo} / ${lastPage}`
-        );
-
-        let pageText = pageTexts.get(pageNo) || "";
-
-        if (!pageText.trim() && ocrEnabled) {
-          const page = await pdf.getPage(pageNo);
-
-          if (!worker) {
-            worker = await createWorker("eng");
-          }
-
-          pageText = await getOcrText(page, worker);
+      for (const range of ranges) {
+        for (let pageNo = range.startPage; pageNo <= range.endPage; pageNo++) {
+          setProgress(`${range.chapter}: extracting page ${pageNo} / ${range.endPage}`);
+          const pageText = pageTexts.get(pageNo) || "";
+          const blocks = splitQuestionCandidates(pageText, pageNo, stored.name);
+          found = found.concat(blocks.map(item => ({ ...item, chapter: range.chapter })));
         }
-
-        found = found.concat(
-          splitQuestionCandidates(
-            pageText,
-            pageNo,
-            stored.name
-          )
-        );
       }
-
-      if (worker) {
-        await worker.terminate();
-        worker = null;
-      }
-
-      const filtered = found.filter(item =>
-        matchesOptionalFilters(
-          item.text,
-          topic,
-          subtopic
-        )
-      );
 
       const seen = new Set();
-
-      const finalList = filtered
+      const finalList = found
         .filter(item => {
           const key = normalizeText(item.text);
-
           if (!key || seen.has(key)) return false;
-
           seen.add(key);
           return true;
         })
@@ -830,33 +753,24 @@ export default function Curation({ mode = "DPP" }) {
           solution: "",
           page: item.page,
           bookName: item.bookName,
+          chapter: item.chapter,
           selected: false,
-          difficulty:
-            difficulty === "Mixed" ? "Medium" : difficulty,
-          marks,
+          difficulty: selectedDifficulties[0] || "Medium",
           source: "Book PDF"
         }));
 
       setCandidates(finalList);
-
-      setNotice(
-        `${finalList.length} unique question blocks found. ` +
-        `Chapter pages: ${startPage}–${lastPage}.`
-      );
+      const rangeSummary = ranges
+        .map(range => `${range.chapter} (pp. ${range.startPage}–${range.endPage})`)
+        .join("; ");
+      setNotice(`${finalList.length} unique question blocks found across ${ranges.length} selected chapter(s). ${rangeSummary}`);
 
       if (!finalList.length) {
-        setError(
-          "ఈ Chapter పరిధిలో question blocks గుర్తించబడలేదు. OCR లేదా question numbering పరిశీలించండి."
-        );
+        setError("ఎంచుకున్న Chapters పరిధిలో question blocks గుర్తించబడలేదు. OCR లేదా question numbering పరిశీలించండి.");
       }
-
     } catch (err) {
-      if (worker) {
-        await worker.terminate().catch(() => {});
-      }
-
+      if (worker) await worker.terminate().catch(() => {});
       setError(err.message || "PDF extraction failed.");
-
     } finally {
       setExtracting(false);
       setProgress("");
@@ -925,7 +839,7 @@ export default function Curation({ mode = "DPP" }) {
       answer: q.answer,
       solution: q.solution,
       difficulty: q.difficulty,
-      marks: q.marks,
+      chapter: q.chapter,
       source: `Book PDF · ${q.bookName} · Page ${q.page}`
     }));
 
@@ -952,9 +866,9 @@ export default function Curation({ mode = "DPP" }) {
   // ====================================================
 
   function resetForm() {
-    setChapter("");
-    setTopic("");
-    setSubtopic("");
+    setSelectedChapters([]);
+    setSelectedTopics([]);
+    setSelectedDifficulties(["Easy", "Medium", "Hard"]);
     setQuestions([]);
     setCandidates([]);
     setSelectedCandidates([]);
@@ -978,10 +892,6 @@ export default function Curation({ mode = "DPP" }) {
     }, 500);
   }
 
-  const totalMarks = questions.reduce(
-    (sum, q) => sum + Number(q.marks || marks),
-    0
-  );
 
   // ====================================================
   // UI
@@ -1271,6 +1181,27 @@ export default function Curation({ mode = "DPP" }) {
             width:100% !important;
           }
 
+          .print-banner {
+            display:block !important;
+            background:#fff !important;
+            color:#102B50 !important;
+            border:0 !important;
+            border-bottom:2px solid #D9A441 !important;
+            padding:0 0 10px !important;
+            margin:0 0 14px !important;
+          }
+
+          .print-banner .academy-name,
+          .print-banner > div:not(.academy-name) {
+            display:none !important;
+          }
+
+          .print-banner h2 {
+            color:#102B50 !important;
+            margin:0 !important;
+            font-size:18pt !important;
+          }
+
           .print-paper {
             display:block !important;
             width:100% !important;
@@ -1476,7 +1407,7 @@ export default function Curation({ mode = "DPP" }) {
 
           <Section
             title="01. Select Syllabus"
-            subtitle="Chapter required. Topic and Subtopic optional."
+            subtitle="Select one or more Chapters and optional Topics."
             icon={BookOpen}
           >
             <div className="fields">
@@ -1487,9 +1418,8 @@ export default function Curation({ mode = "DPP" }) {
                   value={exam}
                   onChange={e => {
                     setExam(e.target.value);
-                    setChapter("");
-                    setTopic("");
-                    setSubtopic("");
+                    setSelectedChapters([]);
+                    setSelectedTopics([]);
                   }}
                 >
                   {EXAMS.map(x => (
@@ -1510,61 +1440,48 @@ export default function Curation({ mode = "DPP" }) {
                 </select>
               </Field>
 
-              <Field label="CHAPTER *">
+              <Field label="CHAPTERS * (SELECT MULTIPLE)">
                 <select
-                  style={inputStyle}
-                  value={chapter}
+                  multiple
+                  size={7}
+                  style={{ ...inputStyle, minHeight:150 }}
+                  value={selectedChapters}
                   onChange={e => {
-                    setChapter(e.target.value);
-                    setTopic("");
-                    setSubtopic("");
+                    const values = Array.from(e.target.selectedOptions, option => option.value);
+                    setSelectedChapters(values);
+                    setSelectedTopics(old =>
+                      old.filter(value => values.includes(value.split("|||")[0]))
+                    );
                   }}
                 >
-                  <option value="">Select Chapter</option>
-
                   {chapters.map(x => (
-                    <option key={x.chapter} value={x.chapter}>
-                      {x.chapter}
-                    </option>
+                    <option key={x.chapter} value={x.chapter}>{x.chapter}</option>
                   ))}
                 </select>
+                <div style={{ fontSize:10, color:"#64748b", marginTop:5 }}>
+                  Multiple Chapters ఎంపిక చేయవచ్చు.
+                </div>
               </Field>
 
-              <Field label="TOPIC (OPTIONAL)">
+              <Field label="TOPICS (OPTIONAL · MULTIPLE)">
                 <select
-                  style={inputStyle}
-                  value={topic}
-                  disabled={!chapter}
-                  onChange={e => {
-                    setTopic(e.target.value);
-                    setSubtopic("");
-                  }}
+                  multiple
+                  size={7}
+                  style={{ ...inputStyle, minHeight:150 }}
+                  value={selectedTopics}
+                  disabled={!selectedChapters.length}
+                  onChange={e => setSelectedTopics(
+                    Array.from(e.target.selectedOptions, option => option.value)
+                  )}
                 >
-                  <option value="">All Topics</option>
-
-                  {topics.map(x => (
-                    <option key={x.topic} value={x.topic}>
-                      {x.topic}
-                    </option>
-                  ))}
+                  {topicOptions.map(item => {
+                    const key = `${item.chapter}|||${item.topic}`;
+                    return <option key={key} value={key}>{item.chapter} · {item.topic}</option>;
+                  })}
                 </select>
-              </Field>
-
-              <Field label="SUBTOPIC (OPTIONAL)">
-                <select
-                  style={inputStyle}
-                  value={subtopic}
-                  disabled={!topic}
-                  onChange={e => setSubtopic(e.target.value)}
-                >
-                  <option value="">All Subtopics</option>
-
-                  {subtopics.map(x => (
-                    <option key={x} value={x}>
-                      {x}
-                    </option>
-                  ))}
-                </select>
+                <div style={{ fontSize:10, color:"#64748b", marginTop:5 }}>
+                  Topics ఎంపిక చేయకపోతే ఎంచుకున్న Chaptersలోని అన్ని Topics ఉపయోగించబడతాయి.
+                </div>
               </Field>
 
             </div>
@@ -1577,10 +1494,9 @@ export default function Curation({ mode = "DPP" }) {
                   color:"#1e40af"
                 }}
               >
-                <strong>Chapter-based extraction:</strong>
-                {" "}Chapter heading నుంచి తదుపరి Chapter heading వచ్చే వరకు
-                pages scan అవుతాయి. Topic / Subtopic ఎంచుకోకపోతే
-                ఆ Chapterలోని అన్ని question blocks వస్తాయి.
+                <strong>Multi-chapter extraction:</strong>
+                {" "}ఎంచుకున్న ప్రతి Chapter heading నుంచి తదుపరి Chapter heading వరకు PDF scan అవుతుంది.
+                Book extractionలో Topic ఆధారంగా text filtering చేయకుండా, Chapter పరిధిలోని question blocks చూపిస్తాము.
               </div>
             )}
           </Section>
@@ -1607,16 +1523,27 @@ export default function Curation({ mode = "DPP" }) {
                   </select>
                 </Field>
 
-                <Field label="DIFFICULTY">
-                  <select
-                    style={inputStyle}
-                    value={difficulty}
-                    onChange={e => setDifficulty(e.target.value)}
-                  >
-                    {["Easy","Medium","Hard","Mixed"].map(x => (
-                      <option key={x}>{x}</option>
+                <Field label="DIFFICULTY (SELECT MULTIPLE)">
+                  <div style={{ display:"flex", gap:8, flexWrap:"wrap", minHeight:42, alignItems:"center" }}>
+                    {["Easy","Medium","Hard"].map(level => (
+                      <label key={level} style={{
+                        display:"inline-flex", alignItems:"center", gap:6,
+                        padding:"9px 11px", border:"1px solid #dce4f0",
+                        borderRadius:8,
+                        background:selectedDifficulties.includes(level) ? "#eff6ff" : "#fff",
+                        color:"#172554", fontSize:12, fontWeight:700
+                      }}>
+                        <input
+                          type="checkbox"
+                          checked={selectedDifficulties.includes(level)}
+                          onChange={e => setSelectedDifficulties(old =>
+                            e.target.checked ? [...old, level] : old.filter(item => item !== level)
+                          )}
+                        />
+                        {level}
+                      </label>
                     ))}
-                  </select>
+                  </div>
                 </Field>
 
                 <Field label="QUESTION TYPE">
@@ -1627,20 +1554,6 @@ export default function Curation({ mode = "DPP" }) {
                   >
                     {["MCQ","Integer","VSAQ","SAQ","LAQ","Mixed"].map(x => (
                       <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                </Field>
-
-                <Field label="MARKS PER QUESTION">
-                  <select
-                    style={inputStyle}
-                    value={marks}
-                    onChange={e => setMarks(Number(e.target.value))}
-                  >
-                    {[1,2,3,4,5,6,8,10].map(x => (
-                      <option key={x} value={x}>
-                        {x} Marks
-                      </option>
                     ))}
                   </select>
                 </Field>
@@ -1754,7 +1667,7 @@ export default function Curation({ mode = "DPP" }) {
                 disabled={
                   extracting ||
                   !books.length ||
-                  !chapter ||
+                  !selectedChapters.length ||
                   !selectedBook
                 }
               >
@@ -1815,7 +1728,7 @@ export default function Curation({ mode = "DPP" }) {
                 <button
                   className="primary"
                   onClick={generateOnline}
-                  disabled={loading || !chapter}
+                  disabled={loading || !selectedChapters.length || !selectedDifficulties.length}
                 >
                   {loading
                     ? <Loader2 size={16} />
@@ -1873,13 +1786,11 @@ export default function Curation({ mode = "DPP" }) {
               ],
               ["Exam", examName],
               ["Subject", subject],
-              ["Chapter", chapter || "Not selected"],
-              ["Topic", topic || "All Topics"],
-              ["Subtopic", subtopic || "All Subtopics"],
+              ["Chapters", selectedChapters.length ? selectedChapters.join(", ") : "Not selected"],
+              ["Topics", selectedTopics.length ? selectedTopics.map(value => value.split("|||")[1]).join(", ") : "All Topics"],
               ["Selected", selectedCandidates.length],
               ["Paper Questions", questions.length],
-              ["Total Marks", totalMarks],
-              ["Difficulty", difficulty],
+              ["Difficulty", selectedDifficulties.join(", ") || "Not selected"],
               ["Type", questionType]
             ].map(([k,v]) => (
               <div
@@ -2075,20 +1986,7 @@ export default function Curation({ mode = "DPP" }) {
                     />
                   </Field>
 
-                  <Field label="MARKS">
-                    <input
-                      style={inputStyle}
-                      type="number"
-                      value={q.marks}
-                      onChange={e =>
-                        updateCandidate(
-                          q.id,
-                          "marks",
-                          Number(e.target.value)
-                        )
-                      }
-                    />
-                  </Field>
+
                 </div>
 
                 <Field label="SOLUTION">
@@ -2140,8 +2038,7 @@ export default function Curation({ mode = "DPP" }) {
               color:"#E2EAF5",
               lineHeight:1.8
             }}>
-              {examName} · {subject} · {chapter}
-              {topic ? " · " + topic : ""}
+              {examName} · {subject} · {selectedChapters.join(", ")}
             </div>
 
             <div style={{
@@ -2150,8 +2047,6 @@ export default function Curation({ mode = "DPP" }) {
               color:"#fff"
             }}>
               {mode} · Questions: {questions.length}
-              {" · "}
-              Total Marks: {totalMarks}
             </div>
           </div>
 
@@ -2169,9 +2064,7 @@ export default function Curation({ mode = "DPP" }) {
                   Q{i + 1}.
                 </strong>
 
-                <span>
-                  {q.marks || marks} Marks
-                </span>
+
               </div>
 
               <div style={{
@@ -2351,4 +2244,4 @@ export default function Curation({ mode = "DPP" }) {
       )}
     </div>
   );
-}
+                     }
