@@ -9,7 +9,7 @@ export const maxDuration = 300;
 // Second model is attempted only if the first model fails.
 const MODELS = [
   process.env.GEMINI_MODEL || "gemini-3.8-flash",
-  "gemini-2.5-flash-lite"
+  process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite"
 ];
 
 // ======================================================
@@ -432,6 +432,27 @@ async function callGemini(apiKey, model, prompt) {
       );
 
       error.status = response.status;
+
+      const details = Array.isArray(data?.error?.details)
+        ? data.error.details
+        : [];
+
+      const retryInfo = details.find(item =>
+        String(item["@type"] || "").includes("RetryInfo")
+      );
+
+      const quotaFailure = details.find(item =>
+        String(item["@type"] || "").includes("QuotaFailure")
+      );
+
+      error.retryDelay = retryInfo?.retryDelay || "";
+      error.quotaDescription = Array.isArray(quotaFailure?.violations)
+        ? quotaFailure.violations
+            .map(item => item.description)
+            .filter(Boolean)
+            .join(" ")
+        : "";
+
       throw error;
     }
 
@@ -520,10 +541,13 @@ async function generateWithFallback(apiKey, prompt) {
   }
 
   const error = new Error(
-    "Gemini Free API quota exceeded or all configured models are unavailable. Check your AI Studio limits and try again later."
+    lastError?.message ||
+    "Gemini Free API quota exceeded or all configured models are unavailable."
   );
 
   error.status = lastError?.status || 429;
+  error.retryDelay = lastError?.retryDelay || "";
+  error.quotaDescription = lastError?.quotaDescription || "";
 
   throw error;
 }
@@ -857,8 +881,13 @@ export default {
         "Question generation failed. Please try again.";
 
       if (status === 429) {
+        const quotaDetail = error.quotaDescription || error.message;
+        const retryDetail = error.retryDelay
+          ? ` Google suggested retry delay: ${error.retryDelay}.`
+          : " Check the model's RPM, TPM and daily request limits in Google AI Studio.";
+
         message =
-          "Gemini Free API quota exceeded. Please check AI Studio limits or try again later.";
+          `Gemini quota/rate limit reached. ${quotaDetail}${retryDetail}`;
       }
 
       if (status === 503) {
