@@ -6,44 +6,64 @@ const MODELS = [
 
 export const maxDuration = 300;
 
-function getApiUrl(model) {
-  return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-}
+const QUESTION_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    question: { type: "STRING" },
+    options: {
+      type: "ARRAY",
+      items: { type: "STRING" }
+    },
+    answer: { type: "STRING" },
+    solution: { type: "STRING" },
+    difficulty: { type: "STRING" },
+    chapter: { type: "STRING" },
+    topic: { type: "STRING" },
+    subtopic: { type: "STRING" }
+  },
+  required: [
+    "question",
+    "options",
+    "answer",
+    "solution",
+    "difficulty",
+    "chapter",
+    "topic",
+    "subtopic"
+  ]
+};
 
-const RESPONSE_SCHEMA = {
+const GENERATION_SCHEMA = {
   type: "OBJECT",
   properties: {
     paperTitle: { type: "STRING" },
     questions: {
       type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          question: { type: "STRING" },
-          options: {
-            type: "ARRAY",
-            items: { type: "STRING" }
-          },
-          answer: { type: "STRING" },
-          solution: { type: "STRING" },
-          difficulty: { type: "STRING" },
-          chapter: { type: "STRING" },
-          topic: { type: "STRING" }
-        },
-        required: [
-          "question",
-          "options",
-          "answer",
-          "solution",
-          "difficulty",
-          "chapter",
-          "topic"
-        ]
-      }
+      items: QUESTION_SCHEMA
     }
   },
   required: ["paperTitle", "questions"]
 };
+
+const REVIEW_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    approved: { type: "BOOLEAN" },
+    issues: {
+      type: "ARRAY",
+      items: { type: "STRING" }
+    },
+    questions: {
+      type: "ARRAY",
+      items: QUESTION_SCHEMA
+    }
+  },
+  required: ["approved", "issues", "questions"]
+};
+
+// --------------------------------------------------
+// RESPONSE
+// --------------------------------------------------
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -69,314 +89,614 @@ function normalize(value) {
     .trim();
 }
 
-function formatSolutionLines(value) {
-  let solution = String(value || "")
+function unique(values) {
+  return [...new Set(values)];
+}
+
+function formatSolution(value) {
+  return String(value || "")
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
-    .trim();
-
-  if (!solution) return "";
-
-  return solution
     .replace(/[ \t]+/g, " ")
-    .replace(/([.!?])\s+(?=[A-Z(])/g, "$1\n")
-    .replace(/;\s+/g, ";\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
-function normalizeInput(input) {
-  // Supports both the old single-selection frontend
-  // and the new multiple-selection frontend.
+// --------------------------------------------------
+// INPUT NORMALIZATION
+// --------------------------------------------------
 
+function normalizeInput(input) {
   const chapters = Array.isArray(input.chapters)
     ? input.chapters.map(clean).filter(Boolean)
     : [clean(input.chapter)].filter(Boolean);
 
-  const rawTopics = Array.isArray(input.topics)
-    ? input.topics
-    : input.topic
-      ? [{ chapter: chapters[0] || "", topic: input.topic }]
+  const rawTopics = Array.isArray(input.topicSelections)
+    ? input.topicSelections
+    : Array.isArray(input.topics)
+      ? input.topics
       : [];
 
-  const topics = rawTopics
-    .map(item => {
-      if (typeof item === "string") {
-        return {
-          chapter: chapters[0] || "",
-          topic: clean(item)
-        };
-      }
-
+  const topics = rawTopics.map(item => {
+    if (typeof item === "string") {
       return {
-        chapter: clean(item.chapter, chapters[0] || ""),
-        topic: clean(item.topic)
+        chapter: chapters[0] || "",
+        topic: clean(item)
       };
-    })
-    .filter(item => item.topic);
+    }
+
+    return {
+      chapter: clean(item.chapter, chapters[0] || ""),
+      topic: clean(item.topic)
+    };
+  }).filter(x => x.chapter && x.topic);
+
+  const rawSubtopics = Array.isArray(input.subtopicSelections)
+    ? input.subtopicSelections
+    : [];
+
+  const subtopics = rawSubtopics.map(item => ({
+    chapter: clean(item.chapter),
+    topic: clean(item.topic),
+    subtopic: clean(item.subtopic)
+  })).filter(x => x.chapter && x.topic && x.subtopic);
 
   const difficulties = Array.isArray(input.difficulties)
     ? input.difficulties.map(clean).filter(Boolean)
-    : [clean(input.difficulty, "Mixed")];
+    : [clean(input.difficulty, "Medium")];
 
   return {
     ...input,
-    chapters: [...new Set(chapters)],
+    chapters: unique(chapters),
     topics,
-    difficulties: [...new Set(difficulties)]
+    subtopics,
+    difficulties: unique(difficulties)
   };
 }
 
-function buildPrompt(input) {
-  const includeSolutions = input.includeSolutions !== false;
+// --------------------------------------------------
+// QUALITY-FOCUSED GENERATION PROMPT
+// --------------------------------------------------
 
-  const chapterList = input.chapters.join(", ");
-
+function buildGenerationPrompt(input) {
   const topicList = input.topics.length
-    ? input.topics.map(item =>
-        `${item.chapter}: ${item.topic}`
+    ? input.topics.map(x =>
+        `${x.chapter} → ${x.topic}`
       ).join("\n")
-    : "All relevant topics from the selected chapters";
+    : "All topics in selected chapters";
 
-  const difficultyList = input.difficulties.join(", ");
+  const subtopicList = input.subtopics.length
+    ? input.subtopics.map(x =>
+        `${x.chapter} → ${x.topic} → ${x.subtopic}`
+      ).join("\n")
+    : "No specific subtopics selected";
 
   return `
-You are a senior Indian Mathematics examination question setter,
-Mathematics professor and question-bank creator.
+ROLE:
+You are a senior Mathematics professor, competitive exam
+question setter, textbook expert and professional question-bank
+creator.
 
-Create accurate, original, examination-quality Mathematics questions.
+Your work must meet high-quality Indian competitive examination
+standards.
 
-EXAM DETAILS
-------------
-Exam: ${clean(input.exam, "General")}
-Subject: ${clean(input.subject, "Mathematics")}
-Selected Chapters: ${chapterList}
-Selected Chapter-Topic Pairs:
+EXAM:
+${clean(input.exam, "General")}
+
+SUBJECT:
+${clean(input.subject, "Mathematics")}
+
+SELECTED CHAPTERS:
+${input.chapters.join(", ")}
+
+SELECTED TOPICS:
 ${topicList}
 
-Question Count: EXACTLY ${input.count}
-Allowed Difficulties: ${difficultyList}
-Question Type: ${clean(input.questionType, "MCQ")}
-Paper Title: ${clean(input.title, "Mathematics Practice Paper")}
-Source Style: ${clean(input.sourceStyle, "Original Questions")}
+SELECTED SUBTOPICS:
+${subtopicList}
 
-IMPORTANT SELECTION RULES
--------------------------
-1. Generate exactly ${input.count} questions.
-2. Every question must belong to one of the selected chapters.
-3. Every question must match one of the selected chapter-topic pairs.
-4. Do not invent additional chapters or topics.
-5. Each question must have a chapter and topic field.
-6. Difficulty must be one of: ${difficultyList}.
-7. Distribute questions reasonably across selected topics.
-8. Do not generate questions outside the selected syllabus.
-9. Do not include marks anywhere.
-10. Do not repeat questions or create near-duplicates.
-11. Verify mathematical correctness and answers.
-12. Do not create incomplete or placeholder questions.
+QUESTION COUNT:
+Exactly ${input.count}
 
-MATHEMATICAL LATEX RULES
--------------------------
-The frontend uses KaTeX.
+DIFFICULTIES:
+${input.difficulties.join(", ")}
 
-Inline mathematics MUST use $...$.
-Standalone equations MUST use $$...$$.
+QUESTION TYPE:
+${clean(input.questionType, "MCQ")}
+
+SOURCE STYLE:
+${clean(input.sourceStyle, "Original Questions")}
+
+--------------------------------------------------
+STRICT SYLLABUS CONTROL
+--------------------------------------------------
+
+1. Generate questions only from selected chapters.
+2. Follow the exact selected chapter-topic relationship.
+3. If subtopics are selected, every question must belong
+   to one of those exact subtopics.
+4. Never invent chapter, topic or subtopic names.
+5. Use the exact selected names in the output.
+6. Distribute questions across selected topics and subtopics.
+7. Do not generate unrelated questions.
+
+--------------------------------------------------
+QUESTION QUALITY STANDARDS
+--------------------------------------------------
+
+Every question must satisfy these conditions:
+
+1. The question must test a meaningful mathematical concept.
+2. It must be suitable for the selected examination.
+3. Avoid trivial, vague or incomplete questions.
+4. Avoid questions with multiple interpretations.
+5. Avoid unnecessary lengthy wording.
+6. Use mathematically correct notation.
+7. Do not repeat the same concept with only changed numbers.
+8. Avoid questions that can be answered by guessing.
+9. Do not create artificial or meaningless numerical values.
+10. Do not copy a question and merely change its variables.
+11. Use a balanced mix of conceptual and application-based
+    questions where appropriate.
+12. Do not include marks.
+
+--------------------------------------------------
+DIFFICULTY DISTRIBUTION
+--------------------------------------------------
+
+Easy:
+- Basic concept testing.
+- Direct formula applications.
+- Fundamental calculations.
+
+Medium:
+- Standard examination-level questions.
+- Two or more connected steps.
+- Conceptual application.
+
+Hard:
+- Multi-concept problems.
+- Advanced applications.
+- Challenging calculations.
+- Requires deeper mathematical understanding.
+
+Use only these selected difficulties:
+${input.difficulties.join(", ")}
+
+Do not label a simple question as Hard.
+
+--------------------------------------------------
+MCQ QUALITY
+--------------------------------------------------
+
+For MCQ questions:
+
+1. Exactly four options.
+2. Exactly one correct answer.
+3. All options must be mathematically meaningful.
+4. Distractors should reflect common student mistakes.
+5. No duplicate options.
+6. No absurd or obviously unrelated options.
+7. The correct answer must match one option.
+8. Do not use "All of the above" or "None of the above"
+   unless genuinely required.
+
+Answer should be A, B, C or D.
+
+--------------------------------------------------
+MATHEMATICAL VERIFICATION
+--------------------------------------------------
+
+Before returning each question:
+
+1. Independently solve the question.
+2. Recalculate all important steps.
+3. Verify formulas and substitutions.
+4. Verify signs, powers, roots and arithmetic.
+5. Check domain and restrictions.
+6. Check whether the answer is unique.
+7. For MCQ, compare the calculated answer with all options.
+8. Ensure the answer key is correct.
+9. Ensure the explanation leads to the stated answer.
+10. Reject any question whose answer cannot be verified.
+
+Do not fabricate a solution.
+
+--------------------------------------------------
+SOLUTION FORMAT
+--------------------------------------------------
+
+Every solution must contain:
+
+1. Relevant concept or formula.
+2. Required substitution.
+3. Clear mathematical working.
+4. Intermediate calculations.
+5. Final answer.
+
+Use readable steps and proper LaTeX.
+
+Inline mathematics: $...$
+
+Display mathematics: $$...$$
 
 Examples:
 $\\frac{x}{2}$
 $\\sqrt{x+1}$
-$x^2+2x+1$
 $\\int f(x)\\,dx$
 $\\lim_{x\\to 0}\\frac{\\sin x}{x}$
 
-Use valid KaTeX-compatible LaTeX.
-Close all braces and delimiters.
-Never return raw LaTeX commands without delimiters.
+Do not return malformed LaTeX.
 
-QUESTION TYPE RULES
--------------------
-MCQ:
-- Exactly four options.
-- Exactly one correct option.
-- No duplicate options.
-- Answer must identify the correct option.
+--------------------------------------------------
+QUESTION TYPE
+--------------------------------------------------
 
-Integer:
-- Give a definite numerical answer.
-- Options may be empty.
+MCQ: Four options and one correct answer.
+Integer: Numerical answer.
+VSAQ: Very short answer.
+SAQ: Short answer with working.
+LAQ: Detailed mathematical answer.
+Mixed: Balanced question types.
 
-VSAQ:
-- Short-answer questions.
-- Give concise answers.
+--------------------------------------------------
+FINAL SELF-CHECK
+--------------------------------------------------
 
-SAQ:
-- Standard short-answer questions.
-- Include relevant calculations.
+Before returning:
 
-LAQ:
-- Long-answer questions.
-- Include necessary mathematical working.
+- Check exact question count.
+- Check every answer independently.
+- Check all options.
+- Check chapter-topic-subtopic mapping.
+- Check difficulty.
+- Check duplicates.
+- Check mathematical notation.
+- Check solution consistency.
+- Remove weak or ambiguous questions.
 
-Mixed:
-- Generate a balanced variety.
-
-SOLUTION REQUIREMENTS
----------------------
-${
-  includeSolutions
-    ? `
-For every question:
-1. Explain the mathematical concept.
-2. Show substitution and calculations.
-3. Use separate lines for important equations.
-4. Keep the solution readable and clear.
-5. End with the final answer.
-6. Use proper LaTeX delimiters.
-7. Avoid one long paragraph.
-8. Do not use numbered steps.
-`
-    : `
-Return an empty string for every solution.
-Do not generate solutions.
-`
-}
-
-DIFFICULTY LEVELS
------------------
-Easy: Basic concepts and direct applications.
-Medium: Standard examination-level applications.
-Hard: Challenging questions involving multiple concepts.
-
-FINAL QUALITY CHECK
--------------------
-- Exact question count.
-- Correct chapter and topic.
-- Allowed difficulty only.
-- Mathematical correctness.
-- Correct final answers.
-- Four distinct options for MCQs.
-- No duplicate questions.
-- No marks field.
-- No incomplete questions.
-- Valid LaTeX.
-- Clear solutions.
-
-Return ONLY valid JSON matching the supplied schema.
-Do not return markdown fences or introductory text.
+Return ONLY valid JSON.
 `;
 }
 
-function parseModelResponse(raw) {
-  if (!raw || typeof raw !== "string") {
-    throw new Error("Gemini returned an empty response.");
-  }
+// --------------------------------------------------
+// AI REVIEWER PROMPT
+// --------------------------------------------------
 
-  const text = raw.trim()
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/, "")
-    .trim();
+function buildReviewPrompt(input, questions) {
+  return `
+ROLE:
+You are a strict senior Mathematics faculty member and
+independent examination paper quality auditor.
+
+You are reviewing questions generated by another AI.
+
+Do not approve questions merely because they look correct.
+
+EXAM:
+${clean(input.exam, "General")}
+
+SELECTED CHAPTERS:
+${input.chapters.join(", ")}
+
+SELECTED TOPICS:
+${JSON.stringify(input.topics)}
+
+SELECTED SUBTOPICS:
+${JSON.stringify(input.subtopics)}
+
+ALLOWED DIFFICULTIES:
+${input.difficulties.join(", ")}
+
+QUESTION TYPE:
+${input.questionType}
+
+QUESTIONS TO REVIEW:
+${JSON.stringify(questions)}
+
+--------------------------------------------------
+REVIEW EACH QUESTION
+--------------------------------------------------
+
+For every question:
+
+1. Solve it independently from the beginning.
+2. Do not trust the supplied answer.
+3. Recalculate the answer.
+4. Verify every mathematical step.
+5. Verify the answer key.
+6. Check all four options for MCQs.
+7. Confirm exactly one option is correct.
+8. Check for ambiguity.
+9. Check for missing information.
+10. Check whether the difficulty label is appropriate.
+11. Check chapter and topic relevance.
+12. Check exact subtopic relevance.
+13. Check whether the solution supports the final answer.
+14. Check whether the question is a duplicate or near-duplicate.
+15. Check mathematical notation and LaTeX.
+
+--------------------------------------------------
+REPAIR RULES
+--------------------------------------------------
+
+If a question has an error:
+
+- Correct the question if it can be repaired safely.
+- Recalculate the correct answer.
+- Replace incorrect options.
+- Rewrite the complete solution.
+- Preserve the selected syllabus.
+- Preserve the selected difficulty.
+- Do not change the question into an unrelated question.
+
+If it cannot be repaired confidently, do not approve it.
+
+Return the complete reviewed question list in the same order.
+
+Set approved=true only if every question passes.
+
+If any question cannot be corrected confidently:
+set approved=false and explain the issue.
+
+Return ONLY valid JSON.
+`;
+}
+
+// --------------------------------------------------
+// GEMINI API
+// --------------------------------------------------
+
+async function callGemini(apiKey, model, prompt, schema) {
+  const controller = new AbortController();
+
+  const timeout = setTimeout(() => controller.abort(), 65000);
 
   try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error(
-      "Gemini returned malformed JSON. Please generate again."
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{
+              text: "You are a professional Mathematics expert. Follow all instructions exactly. Return valid JSON only."
+            }]
+          },
+          contents: [{
+            role: "user",
+            parts: [{ text: prompt }]
+          }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseJsonSchema: schema,
+            temperature: 0.15,
+            maxOutputTokens: 16000
+          }
+        })
+      }
     );
+
+    const raw = await response.text();
+
+    let data;
+
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new Error("Invalid Gemini response.");
+    }
+
+    if (!response.ok) {
+      const error = new Error(
+        data?.error?.message || `Gemini API error ${response.status}`
+      );
+      error.status = response.status;
+      throw error;
+    }
+
+    const candidate = data?.candidates?.[0];
+
+    if (!candidate) {
+      throw new Error("Gemini returned no response.");
+    }
+
+    if (candidate.finishReason === "MAX_TOKENS") {
+      throw new Error("AI output limit reached. Reduce question count.");
+    }
+
+    const text = candidate.content?.parts
+      ?.map(part => part.text || "")
+      .join("");
+
+    if (!text) {
+      throw new Error("Empty AI response.");
+    }
+
+    return JSON.parse(text);
+
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
+// --------------------------------------------------
+// MODEL FALLBACK
+// --------------------------------------------------
+
+async function generateWithFallback(apiKey, prompt, schema) {
+  let lastError;
+
+  for (const model of MODELS) {
+    try {
+      return await callGemini(apiKey, model, prompt, schema);
+    } catch (error) {
+      lastError = error;
+
+      console.error(
+        "Gemini model failed:",
+        model,
+        error.message
+      );
+
+      if (error.status === 429) {
+        throw new Error(
+          "Gemini quota exceeded. Please try again later."
+        );
+      }
+
+      if (error.status === 400) {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError || new Error("AI generation failed.");
+}
+
+// --------------------------------------------------
+// ANSWER VALIDATION
+// --------------------------------------------------
+
+function isValidMCQAnswer(answer, options) {
+  const value = normalize(answer);
+
+  const letter = value.match(/^(?:option )?([a-d])$/);
+
+  if (letter) {
+    const index = letter[1].charCodeAt(0) - 97;
+    return index >= 0 && index < 4;
+  }
+
+  return options.some(option => normalize(option) === value);
+}
+
+// --------------------------------------------------
+// QUESTION VALIDATION
+// --------------------------------------------------
+
 function validateQuestions(data, input) {
-  if (!data || !Array.isArray(data.questions)) {
-    throw new Error("Questions array is missing.");
+  if (!Array.isArray(data?.questions)) {
+    throw new Error("AI did not return a valid question list.");
   }
 
   if (data.questions.length !== input.count) {
     throw new Error(
-      `Expected ${input.count} questions but received ${data.questions.length}. Try generating fewer questions.`
+      `Expected ${input.count} questions but received ${data.questions.length}.`
     );
   }
 
   const seen = new Set();
-  const isMCQ = /mcq|multiple.choice/i.test(input.questionType);
 
   const allowedDifficulties = input.difficulties.map(normalize);
 
-  const allowedPairs = input.topics.map(item => ({
-    chapter: normalize(item.chapter),
-    topic: normalize(item.topic)
+  const allowedPairs = input.topics.map(x => ({
+    chapter: normalize(x.chapter),
+    topic: normalize(x.topic)
   }));
+
+  const allowedSubtopics = input.subtopics.map(x => ({
+    chapter: normalize(x.chapter),
+    topic: normalize(x.topic),
+    subtopic: normalize(x.subtopic)
+  }));
+
+  const isMCQ = input.questionType === "MCQ";
 
   return data.questions.map((item, index) => {
     const question = clean(item.question);
     const answer = clean(item.answer);
-    const solution = formatSolutionLines(item.solution);
+    const solution = formatSolution(item.solution);
 
     const options = Array.isArray(item.options)
-      ? item.options.map(option => clean(option))
+      ? item.options.map(clean)
       : [];
 
-    const difficulty = clean(item.difficulty, "Medium");
     const chapter = clean(item.chapter);
     const topic = clean(item.topic);
+    const subtopic = clean(item.subtopic);
+    const difficulty = clean(item.difficulty);
 
-    if (!question) {
-      throw new Error(`Question ${index + 1} is empty.`);
+    if (!question || question.length < 8) {
+      throw new Error(`Question ${index + 1} is incomplete.`);
     }
 
     if (!answer) {
-      throw new Error(`Answer missing in question ${index + 1}.`);
+      throw new Error(`Question ${index + 1} has no answer.`);
     }
 
-    const normalizedQuestion = normalize(question);
+    if (!solution && input.includeSolutions !== false) {
+      throw new Error(`Question ${index + 1} has no solution.`);
+    }
 
-    if (seen.has(normalizedQuestion)) {
+    const key = normalize(question);
+
+    if (seen.has(key)) {
+      throw new Error(`Duplicate question ${index + 1}.`);
+    }
+
+    seen.add(key);
+
+    if (isMCQ) {
+      if (options.length !== 4) {
+        throw new Error(
+          `Question ${index + 1} must have four options.`
+        );
+      }
+
+      if (new Set(options.map(normalize)).size !== 4) {
+        throw new Error(
+          `Question ${index + 1} has duplicate options.`
+        );
+      }
+
+      if (!isValidMCQAnswer(answer, options)) {
+        throw new Error(
+          `Question ${index + 1} has an invalid answer option.`
+        );
+      }
+    }
+
+    if (!allowedDifficulties.includes(normalize(difficulty))) {
       throw new Error(
-        `Duplicate question found at question ${index + 1}.`
+        `Question ${index + 1} has an unselected difficulty.`
       );
     }
 
-    seen.add(normalizedQuestion);
-
-    if (isMCQ && options.length !== 4) {
+    if (!input.chapters.some(x => normalize(x) === normalize(chapter))) {
       throw new Error(
-        `Question ${index + 1} must contain exactly four options.`
-      );
-    }
-
-    if (isMCQ && new Set(options.map(normalize)).size !== 4) {
-      throw new Error(
-        `Question ${index + 1} contains duplicate options.`
-      );
-    }
-
-    if (
-      allowedDifficulties.length &&
-      !allowedDifficulties.includes(normalize(difficulty))
-    ) {
-      throw new Error(
-        `Question ${index + 1} has an unselected difficulty: ${difficulty}.`
-      );
-    }
-
-    if (
-      input.chapters.length &&
-      !input.chapters.some(x => normalize(x) === normalize(chapter))
-    ) {
-      throw new Error(
-        `Question ${index + 1} has an invalid chapter: ${chapter}.`
+        `Question ${index + 1} has an invalid chapter.`
       );
     }
 
     if (allowedPairs.length) {
-      const validPair = allowedPairs.some(pair =>
-        pair.chapter === normalize(chapter) &&
-        pair.topic === normalize(topic)
+      const validTopic = allowedPairs.some(x =>
+        x.chapter === normalize(chapter) &&
+        x.topic === normalize(topic)
       );
 
-      if (!validPair) {
+      if (!validTopic) {
         throw new Error(
-          `Question ${index + 1} has an invalid chapter-topic selection.`
+          `Question ${index + 1} is outside selected topics.`
+        );
+      }
+    }
+
+    if (allowedSubtopics.length) {
+      const validSubtopic = allowedSubtopics.some(x =>
+        x.chapter === normalize(chapter) &&
+        x.topic === normalize(topic) &&
+        x.subtopic === normalize(subtopic)
+      );
+
+      if (!validSubtopic) {
+        throw new Error(
+          `Question ${index + 1} is outside selected subtopics.`
         );
       }
     }
@@ -388,149 +708,15 @@ function validateQuestions(data, input) {
       solution,
       difficulty,
       chapter,
-      topic
+      topic,
+      subtopic
     };
   });
 }
 
-async function callOneModel(apiKey, prompt, model) {
-  const controller = new AbortController();
-
-  const timeout = setTimeout(() => {
-    controller.abort();
-  }, 65000);
-
-  try {
-    const response = await fetch(getApiUrl(model), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{
-            text:
-              "You are an expert Mathematics examination question setter. Return valid structured JSON only. Verify calculations. Follow the selected chapters, topics and difficulties exactly."
-          }]
-        },
-        contents: [{
-          role: "user",
-          parts: [{ text: prompt }]
-        }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseJsonSchema: RESPONSE_SCHEMA,
-          temperature: 0.2,
-          maxOutputTokens: 16000
-        }
-      })
-    });
-
-    const raw = await response.text();
-
-    let result;
-
-    try {
-      result = JSON.parse(raw);
-    } catch {
-      throw new Error("Gemini returned an invalid server response.");
-    }
-
-    if (!response.ok) {
-      const error = new Error(
-        result?.error?.message ||
-        `Gemini API error ${response.status}`
-      );
-
-      error.status = response.status;
-      throw error;
-    }
-
-    const candidate = result?.candidates?.[0];
-
-    if (!candidate) {
-      throw new Error("Gemini returned no question candidate.");
-    }
-
-    if (candidate.finishReason === "MAX_TOKENS") {
-      throw new Error(
-        "Gemini output limit reached. Try fewer questions."
-      );
-    }
-
-    const responseText = candidate.content?.parts
-      ?.map(part => part.text || "")
-      .join("");
-
-    return parseModelResponse(responseText);
-
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-async function generateWithFallback(apiKey, prompt) {
-  let lastError = null;
-
-  for (const model of MODELS) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        console.log(`Trying ${model}, attempt ${attempt}`);
-
-        return await callOneModel(apiKey, prompt, model);
-
-      } catch (error) {
-        lastError = error;
-
-        console.error(
-          `Model ${model}, attempt ${attempt}:`,
-          error.message
-        );
-
-        const retryable =
-          error.name === "AbortError" ||
-          !error.status ||
-          [429, 500, 502, 503, 504].includes(error.status);
-
-        if (!retryable) break;
-
-        if (attempt < 2) {
-          await new Promise(resolve =>
-            setTimeout(resolve, 1500)
-          );
-        }
-      }
-    }
-  }
-
-  if (lastError?.name === "AbortError") {
-    throw new Error(
-      "Gemini request timed out. Please try fewer questions."
-    );
-  }
-
-  if (lastError?.status === 429) {
-    throw new Error(
-      "Gemini API quota or rate limit reached. Please try again later."
-    );
-  }
-
-  if ([502, 503, 504].includes(lastError?.status)) {
-    throw new Error(
-      "Gemini services are temporarily busy. Please try again later."
-    );
-  }
-
-  if (lastError?.status === 404) {
-    throw new Error(
-      "Gemini model is unavailable for this API key."
-    );
-  }
-
-  throw lastError || new Error("Question generation failed.");
-}
+// --------------------------------------------------
+// MAIN HANDLER
+// --------------------------------------------------
 
 export default {
   async fetch(request) {
@@ -547,7 +733,7 @@ export default {
       if (!apiKey) {
         return jsonResponse({
           success: false,
-          error: "GEMINI_API_KEY is missing in Vercel Environment Variables."
+          error: "GEMINI_API_KEY is missing in Vercel."
         }, 500);
       }
 
@@ -564,94 +750,113 @@ export default {
 
       const input = normalizeInput(rawInput);
 
-      const count = Number(input.count);
-      const questionType = clean(input.questionType, "MCQ");
+      input.count = Number(input.count);
+      input.questionType = clean(input.questionType, "MCQ");
 
       if (!input.chapters.length) {
         return jsonResponse({
           success: false,
-          error: "Please select at least one chapter."
+          error: "Select at least one chapter."
         }, 400);
       }
 
-      if (!Number.isInteger(count) || count < 1 || count > 50) {
+      if (
+        !Number.isInteger(input.count) ||
+        input.count < 1 ||
+        input.count > 50
+      ) {
         return jsonResponse({
           success: false,
           error: "Question count must be between 1 and 50."
         }, 400);
       }
 
-      if (!input.difficulties.length) {
-        return jsonResponse({
-          success: false,
-          error: "Please select at least one difficulty."
-        }, 400);
-      }
-
-      const allowedDifficulties = [
-        "Easy",
-        "Medium",
-        "Hard"
-      ];
+      const allowedDifficulties = ["Easy", "Medium", "Hard"];
 
       if (
-        input.difficulties.some(
-          value => !allowedDifficulties.includes(value)
-        )
+        !input.difficulties.length ||
+        input.difficulties.some(x => !allowedDifficulties.includes(x))
       ) {
         return jsonResponse({
           success: false,
-          error: "Invalid difficulty selection."
+          error: "Select valid difficulties."
         }, 400);
       }
 
       const allowedTypes = [
-        "MCQ",
-        "Integer",
-        "VSAQ",
-        "SAQ",
-        "LAQ",
-        "Mixed"
+        "MCQ", "Integer", "VSAQ", "SAQ", "LAQ", "Mixed"
       ];
 
-      if (!allowedTypes.includes(questionType)) {
+      if (!allowedTypes.includes(input.questionType)) {
         return jsonResponse({
           success: false,
           error: "Invalid question type."
         }, 400);
       }
 
-      const prompt = buildPrompt({
-        ...input,
-        count,
-        questionType
-      });
+      // STEP 1: GENERATE QUESTIONS
+      const generationPrompt = buildGenerationPrompt(input);
 
-      const data = await generateWithFallback(
+      const generated = await generateWithFallback(
         apiKey,
-        prompt
+        generationPrompt,
+        GENERATION_SCHEMA
       );
 
-      const questions = validateQuestions(data, {
-        ...input,
-        count,
-        questionType
-      });
+      // STEP 2: INITIAL VALIDATION
+      const initialQuestions = validateQuestions(
+        generated,
+        input
+      );
+
+      // STEP 3: SECOND-PASS AI QUALITY REVIEW
+      const reviewPrompt = buildReviewPrompt(
+        input,
+        initialQuestions
+      );
+
+      const reviewed = await generateWithFallback(
+        apiKey,
+        reviewPrompt,
+        REVIEW_SCHEMA
+      );
+
+      if (!Array.isArray(reviewed.questions)) {
+        throw new Error("AI Quality Reviewer returned invalid data.");
+      }
+
+      // STEP 4: VALIDATE REVIEWED QUESTIONS AGAIN
+      const finalQuestions = validateQuestions(
+        { questions: reviewed.questions },
+        input
+      );
+
+      if (reviewed.approved !== true) {
+        console.warn(
+          "Reviewer reported issues:",
+          reviewed.issues
+        );
+      }
 
       return jsonResponse({
         success: true,
-        paperTitle:
-          clean(data.paperTitle) ||
+        title:
+          clean(generated.paperTitle) ||
           clean(input.title) ||
           "Mathematics Practice Paper",
-        questions
+        paperTitle:
+          clean(generated.paperTitle) ||
+          clean(input.title) ||
+          "Mathematics Practice Paper",
+        questions: finalQuestions,
+        qualityChecked: true,
+        reviewerApproved: reviewed.approved === true,
+        reviewIssues: reviewed.issues || [],
+        totalQuestions: finalQuestions.length
       });
 
     } catch (error) {
-      console.error(
-        "Question generation failed:",
-        error.message
-      );
+      console.error("Question generation error:", error);
 
       return jsonResponse({
         success: false,
