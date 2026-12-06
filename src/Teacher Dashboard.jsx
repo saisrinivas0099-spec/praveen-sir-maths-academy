@@ -63,6 +63,120 @@ const stats = [
   }
 ];
 
+
+function SettingsPanel() {
+  const [settings, setSettings] = useState(() => {
+    try {
+      return {
+        academyName: "Praveen Sir Maths Academy",
+        teacherName: "Praveen Sir",
+        defaultExam: "AP EAPCET",
+        language: "English",
+        defaultQuestions: 25,
+        difficulty: "Medium",
+        showAnswers: true,
+        showSolutions: true,
+        ...(JSON.parse(localStorage.getItem("psma_settings") || "{}"))
+      };
+    } catch {
+      return {
+        academyName: "Praveen Sir Maths Academy",
+        teacherName: "Praveen Sir",
+        defaultExam: "AP EAPCET",
+        language: "English",
+        defaultQuestions: 25,
+        difficulty: "Medium",
+        showAnswers: true,
+        showSolutions: true
+      };
+    }
+  });
+  const [saved, setSaved] = useState(false);
+
+  function update(key, value) {
+    setSettings(current => ({ ...current, [key]: value }));
+    setSaved(false);
+  }
+
+  function saveSettings() {
+    localStorage.setItem("psma_settings", JSON.stringify(settings));
+    setSaved(true);
+  }
+
+  const fieldStyle = {
+    width: "100%", padding: "11px 12px", border: "1px solid #e2e8f0",
+    borderRadius: 8, outline: "none", color: "#172554", background: "#fff",
+    fontSize: 13, marginTop: 7
+  };
+  const labelStyle = { display: "block", color: "#64748b", fontSize: 11, fontWeight: 750 };
+  const sectionStyle = { background: "#fff", border: "1px solid #e9edf3", borderRadius: 12, padding: 18, marginBottom: 15 };
+  const toggleStyle = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 0", borderBottom: "1px solid #f1f3f7", fontSize: 12, color: "#334155" };
+
+  return (
+    <div style={{ marginTop: 22, maxWidth: 900 }}>
+      <p className="td-sub" style={{ marginBottom: 18 }}>Manage your academy profile and content-generation preferences. Settings are saved in this browser.</p>
+      <section style={sectionStyle}>
+        <h3 style={{ margin: "0 0 16px", fontSize: 15 }}>Academy Profile</h3>
+        <div className="settings-fields">
+          <label style={labelStyle}>Academy Name
+            <input style={fieldStyle} value={settings.academyName} onChange={e => update("academyName", e.target.value)} />
+          </label>
+          <label style={labelStyle}>Teacher / Admin Name
+            <input style={fieldStyle} value={settings.teacherName} onChange={e => update("teacherName", e.target.value)} />
+          </label>
+        </div>
+      </section>
+
+      <section style={sectionStyle}>
+        <h3 style={{ margin: "0 0 16px", fontSize: 15 }}>Content Generation Defaults</h3>
+        <div className="settings-fields">
+          <label style={labelStyle}>Default Exam
+            <select style={fieldStyle} value={settings.defaultExam} onChange={e => update("defaultExam", e.target.value)}>
+              <option>AP EAPCET</option><option>TG EAPCET</option><option>JEE Main</option><option>JEE Advanced</option><option>TG IPE</option><option>AP IPE</option>
+            </select>
+          </label>
+          <label style={labelStyle}>Default Language
+            <select style={fieldStyle} value={settings.language} onChange={e => update("language", e.target.value)}>
+              <option>English</option><option>Telugu</option><option>English + Telugu</option>
+            </select>
+          </label>
+          <label style={labelStyle}>Default Number of Questions
+            <input type="number" min="1" max="200" style={fieldStyle} value={settings.defaultQuestions} onChange={e => update("defaultQuestions", Math.max(1, Math.min(200, Number(e.target.value))))} />
+          </label>
+          <label style={labelStyle}>Default Difficulty
+            <select style={fieldStyle} value={settings.difficulty} onChange={e => update("difficulty", e.target.value)}>
+              <option>Easy</option><option>Medium</option><option>Hard</option><option>Mixed</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section style={sectionStyle}>
+        <h3 style={{ margin: "0 0 6px", fontSize: 15 }}>PDF Preferences</h3>
+        <label style={toggleStyle}>
+          <span><strong style={{ display: "block" }}>Show Answer Key</strong><small style={{ color: "#94a3b8" }}>Include correct options in faculty PDFs</small></span>
+          <input type="checkbox" checked={settings.showAnswers} onChange={e => update("showAnswers", e.target.checked)} />
+        </label>
+        <label style={{ ...toggleStyle, borderBottom: 0 }}>
+          <span><strong style={{ display: "block" }}>Include Detailed Solutions</strong><small style={{ color: "#94a3b8" }}>Include step-by-step solutions in exported PDFs</small></span>
+          <input type="checkbox" checked={settings.showSolutions} onChange={e => update("showSolutions", e.target.checked)} />
+        </label>
+      </section>
+
+      <section style={{ ...sectionStyle, background: "#f8faff" }}>
+        <h3 style={{ margin: "0 0 7px", fontSize: 14 }}>AI Configuration</h3>
+        <p style={{ margin: 0, color: "#64748b", fontSize: 11, lineHeight: 1.7 }}>AI provider and API keys are managed securely through Vercel Environment Variables. Do not paste secret API keys into this page or browser storage.</p>
+        <div style={{ marginTop: 10, fontSize: 11, color: "#315ceb", fontWeight: 700 }}>API key location: Vercel → Project → Settings → Environment Variables</div>
+      </section>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <button className="td-primary" onClick={saveSettings}>Save Settings</button>
+        {saved && <span style={{ color: "#16864f", fontSize: 12, fontWeight: 750 }}>✓ Settings saved in this browser</span>}
+      </div>
+    </div>
+  );
+}
+
 export default function TeacherDashboard() {
   const [active, setActive] = useState("Dashboard");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -470,6 +584,16 @@ export default function TeacherDashboard() {
           height: 100%;
           background: #3268df;
           border-radius: 10px;
+        }
+
+        .settings-fields {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 16px;
+        }
+
+        @media(max-width:560px) {
+          .settings-fields { grid-template-columns: 1fr; }
         }
 
         .td-mobile {
@@ -886,6 +1010,8 @@ export default function TeacherDashboard() {
           <div style={{ marginTop: 24 }}>
             <LiveClasses />
           </div>
+        ) : active === "Settings" ? (
+          <SettingsPanel />
         ) : (
           <section className="td-card" style={{ marginTop: 24 }}>
             <div style={{
