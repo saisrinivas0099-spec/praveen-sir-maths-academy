@@ -10,6 +10,8 @@ import {
 
 import Curation from "./Curation.jsx";
 import LiveClasses from "./LiveClasses.jsx";
+import PlannerBooks from "./PlannerBooks.jsx";
+import TestSeries from "./Testseries.jsx";
 
 const menu = [
   { name: "Dashboard", icon: LayoutDashboard },
@@ -21,7 +23,9 @@ const menu = [
   { name: "Students", icon: Users },
   { name: "Schedule", icon: CalendarDays },
   { name: "Performance", icon: BarChart3 },
-  { name: "Settings", icon: Settings }
+  { name: "Settings", icon: Settings },
+  { name: "Planner & Books", icon: BookOpen },
+  { name: "Test Series", icon: ClipboardList }
 ];
 
 const stats = [
@@ -79,7 +83,9 @@ export default function TeacherDashboard() {
     Students: "Students",
     Schedule: "Class Schedule",
     Performance: "Performance Analytics",
-    Settings: "Settings"
+    Settings: "Settings",
+    "Planner & Books": "Planners & Study Materials",
+    "Test Series": "Online Test Series"
   };
 
   return (
@@ -870,6 +876,10 @@ export default function TeacherDashboard() {
           <div style={{ marginTop: 24 }}>
             <Curation key="test-curation" mode="Test" />
           </div>
+        ) : active === "Planner & Books" ? (
+          <div style={{ marginTop: 24 }}><PlannerBooks /></div>
+        ) : active === "Test Series" ? (
+          <div style={{ marginTop: 24 }}><TestSeries /></div>
         ) : active === "Live Classes" ? (
           <div style={{ marginTop: 24 }}>
             <LiveClasses />
