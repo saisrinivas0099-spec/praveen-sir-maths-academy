@@ -135,10 +135,10 @@ function getAnswerDetails(answer, options = []) {
   const value = String(answer || "").trim();
   if (!value) return { label: "Answer not provided", optionText: "" };
 
-  const letterMatch = value.match(/^(?:option\\s*)?[\\(\\[]?([A-D])[\\)\\].:]?$/i);
-  const index = letterMatch
-    ? letterMatch[1].toUpperCase().charCodeAt(0) - 65
-    : options.findIndex(option => String(option).trim().toLowerCase() === value.toLowerCase());
+  const normalized = getAnswerKeyLabel(value, options);
+  const index = /^[A-D]$/i.test(normalized)
+    ? normalized.toUpperCase().charCodeAt(0) - 65
+    : -1;
 
   if (index >= 0 && index < options.length) {
     return { label: `Option (${String.fromCharCode(65 + index)})`, optionText: options[index] };
