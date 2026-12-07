@@ -194,13 +194,16 @@ export default {
           });
         }
         const encrypted = await encrypt(JSON.stringify(token));
-        return redirect("/?drive_connected=1", {
-          "Set-Cookie": [cookie("psma_drive_token", encrypted, 31536000), clearCookie("psma_drive_state")].join(", ")
-        });
+        const headers = new Headers({ Location: "/?drive_connected=1" });
+        headers.append("Set-Cookie", cookie("psma_drive_token", encrypted, 31536000));
+        headers.append("Set-Cookie", clearCookie("psma_drive_state"));
+        return new Response(null, { status: 302, headers });
       }
 
       if (action === "disconnect") {
-        return json({ success: true, connected: false }, 200);
+        return new Response(JSON.stringify({ success: true, connected: false }), {
+          headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": clearCookie("psma_drive_token") }
+        });
       }
 
       if (action === "status") {
