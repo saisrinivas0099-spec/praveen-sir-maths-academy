@@ -398,7 +398,7 @@ async function callGemini(apiKey, model, prompt) {
   // configured 300-second function duration.
   const timeout = setTimeout(() => {
     controller.abort();
-  }, 105000);
+  }, 45000);
 
   try {
     const response = await fetch(
@@ -524,65 +524,164 @@ async function callGemini(apiKey, model, prompt) {
 }
 
 // ======================================================
+// GROQ API CALL (AUTOMATIC FALLBACK)
+// ======================================================
+
+async function callGroq(apiKey, model, prompt) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45000);
+
+  try {
+    const response = await fetch(
+      "https://api.groq.com/openai/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: "system",
+              content: "You are an expert Mathematics professor and question setter. Follow all mathematical verification instructions. Return one valid JSON object only."
+            },
+            { role: "user", content: prompt }
+          ],
+          response_format: { type: "json_object" },
+          max_completion_tokens: 6000
+        })
+      }
+    );
+
+    const raw = await response.text();
+    let data;
+
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new Error("Groq returned an unreadable API response.");
+    }
+
+    if (!response.ok) {
+      const error = new Error(
+        data?.error?.message || `Groq API error ${response.status}`
+      );
+      error.status = response.status;
+      error.provider = "Groq";
+      error.retryDelay =
+        response.headers.get("retry-after") ||
+        response.headers.get("x-ratelimit-reset-requests") ||
+        "";
+      throw error;
+    }
+
+    const output = data?.choices?.[0]?.message?.content;
+    if (!output) {
+      throw new Error("Groq returned an empty response.");
+    }
+
+    try {
+      return JSON.parse(output);
+    } catch {
+      throw new Error("Groq output was not valid JSON. Please retry this batch.");
+    }
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// ======================================================
 // MODEL FALLBACK
 // ======================================================
 
-async function generateWithFallback(apiKey, prompt) {
+async function generateWithFallback(apiKey, groqApiKey, prompt) {
   let lastError = null;
+  const geminiModels = unique(MODELS);
+  const attempts = [];
 
-  const models = unique(MODELS);
+  if (apiKey) {
+    for (const model of geminiModels) {
+      attempts.push({
+        provider: "Gemini",
+        model,
+        run: () => callGemini(apiKey, model, prompt)
+      });
+    }
+  }
 
-  for (const model of models) {
+  if (groqApiKey) {
+    attempts.push({
+      provider: "Groq",
+      model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+      run: () => callGroq(
+        groqApiKey,
+        process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+        prompt
+      )
+    });
+  }
+
+  if (!attempts.length) {
+    const error = new Error(
+      "No AI provider configured. Add GEMINI_API_KEY and/or GROQ_API_KEY in Vercel Environment Variables."
+    );
+    error.status = 500;
+    throw error;
+  }
+
+  for (const attempt of attempts) {
     try {
-      console.log("Trying Gemini model:", model, "promptChars:", prompt.length);
-
+      console.log(
+        "Trying question generation provider:",
+        attempt.provider,
+        attempt.model,
+        "promptChars:",
+        prompt.length
+      );
       const startedAt = Date.now();
-      const result = await callGemini(apiKey, model, prompt);
-      console.log("Gemini model succeeded:", model, "durationMs:", Date.now() - startedAt);
+      const result = await attempt.run();
+      console.log(
+        "Question generation succeeded:",
+        attempt.provider,
+        attempt.model,
+        "durationMs:",
+        Date.now() - startedAt
+      );
       return result;
-
     } catch (error) {
       lastError = error;
-
       console.error(
-        "Gemini model failed:",
-        model,
+        "Question generation provider failed:",
+        attempt.provider,
+        attempt.model,
         error.status,
         error.message
       );
 
-      // Try the configured fallback for quota, availability,
-      // model-specific errors, and a per-model timeout.
-      if (
+      const retryable =
         error.status === 429 ||
+        error.status === 408 ||
+        error.status === 500 ||
+        error.status === 502 ||
         error.status === 503 ||
-        error.status === 404 ||
-        error.name === "AbortError"
-      ) {
-        continue;
-      }
+        error.status === 504 ||
+        error.name === "AbortError";
 
-      throw error;
+      if (!retryable) throw error;
     }
-  }
-
-  if (lastError?.name === "AbortError") {
-    const timeoutError = new Error(
-      "Gemini generation timed out on both configured models. Please try 5 questions first; if it repeats, check Vercel Function Logs."
-    );
-    timeoutError.status = 504;
-    throw timeoutError;
   }
 
   const error = new Error(
     lastError?.message ||
-    "Gemini Free API quota exceeded or all configured models are unavailable."
+    "All configured AI providers failed. Check provider quota and API logs."
   );
-
-  error.status = lastError?.status || 429;
+  error.status = lastError?.status || 503;
   error.retryDelay = lastError?.retryDelay || "";
   error.quotaDescription = lastError?.quotaDescription || "";
-
+  error.provider = lastError?.provider || "AI providers";
   throw error;
 }
 
@@ -840,12 +939,13 @@ export default {
     }
 
     try {
-      const apiKey = process.env.GEMINI_API_KEY;
+      const apiKey = process.env.GEMINI_API_KEY || "";
+      const groqApiKey = process.env.GROQ_API_KEY || "";
 
-      if (!apiKey) {
+      if (!apiKey && !groqApiKey) {
         return jsonResponse({
           success: false,
-          error: "GEMINI_API_KEY is missing in Vercel."
+          error: "No AI API key configured. Add GEMINI_API_KEY and/or GROQ_API_KEY in Vercel Environment Variables."
         }, 500);
       }
 
@@ -927,6 +1027,7 @@ export default {
 
       let generated = await generateWithFallback(
         apiKey,
+        groqApiKey,
         prompt
       );
 
@@ -959,6 +1060,7 @@ the options. Never copy an option twice. Return JSON only.
 
         generated = await generateWithFallback(
           apiKey,
+          groqApiKey,
           retryPrompt
         );
 
@@ -1007,17 +1109,17 @@ the options. Never copy an option twice. Return JSON only.
           : " Check the model's RPM, TPM and daily request limits in Google AI Studio.";
 
         message =
-          `Gemini quota/rate limit reached. ${quotaDetail}${retryDetail}`;
+          `${error.provider || "AI provider"} quota/rate limit reached. ${quotaDetail}${retryDetail}`;
       }
 
       if (status === 503) {
         message =
-          "Gemini service is temporarily busy. Please try again.";
+          `${error.provider || "AI provider"} service is temporarily busy. Please try again.`;
       }
 
       if (error.name === "AbortError") {
         message =
-          "Gemini generation timed out on the primary and fallback models. Please try 5 questions first; if it repeats, check the Gemini model and Vercel function logs.";
+          "All configured AI providers timed out. Please retry a smaller batch and check Vercel Function Logs.";
       }
 
       return jsonResponse({
