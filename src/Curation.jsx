@@ -1268,11 +1268,21 @@ export default function Curation({ mode = "DPP" }) {
           .options-grid {
             display: grid !important;
             grid-template-columns: 1fr 1fr !important;
-            gap: 6px 18px !important;
-            margin-top: 8px !important;
-            color: #111827 !important;
+            gap: 7px 10px !important;
+            margin-top: 9px !important;
+            color: #1e3a8a !important;
             font-size: 10pt !important;
             line-height: 1.6 !important;
+          }
+
+          .options-grid > div {
+            padding: 5px 8px !important;
+            border: 1px solid #bfdbfe !important;
+            border-radius: 5px !important;
+            background: #eff6ff !important;
+            color: #1e40af !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
 
           .katex-display {
@@ -1292,43 +1302,81 @@ export default function Curation({ mode = "DPP" }) {
           }
 
           .answer-panel {
-            margin: 8px 0 0 !important;
-            padding: 0 !important;
-            border: 0 !important;
-            border-radius: 0 !important;
-            background: #fff !important;
-            color: #111827 !important;
+            margin: 10px 0 0 !important;
+            padding: 10px 12px !important;
+            border: 1px solid #c7d2fe !important;
+            border-left: 4px solid #4f46e5 !important;
+            border-radius: 7px !important;
+            background: #f5f3ff !important;
+            color: #312e81 !important;
             font-size: 9.5pt !important;
-            line-height: 1.6 !important;
+            line-height: 1.65 !important;
             break-inside: avoid !important;
             page-break-inside: avoid !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
 
-          .answer-heading,
-          .solution-heading,
-          .solution-content,
-          .final-answer,
-          .final-answer .katex,
-          .final-answer .katex * {
-            color: #111827 !important;
+          .answer-heading {
+            display: block !important;
+            margin: 0 0 7px !important;
+            padding: 6px 9px !important;
+            border-radius: 5px !important;
+            background: #dcfce7 !important;
+            color: #166534 !important;
+            font-weight: 800 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+          .answer-heading .katex,
+          .answer-heading .katex * {
+            color: #166534 !important;
           }
 
           .solution-heading {
-            margin-top: 6px !important;
+            display: block !important;
+            margin: 8px 0 4px !important;
+            padding: 5px 9px !important;
+            border-radius: 5px !important;
+            background: #ffedd5 !important;
+            color: #9a3412 !important;
+            font-weight: 800 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
 
           .solution-content {
             margin-top: 3px !important;
+            padding: 7px 9px !important;
+            border-left: 3px solid #f59e0b !important;
+            background: #fff7ed !important;
+            color: #7c2d12 !important;
             white-space: pre-wrap !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+          .solution-content .katex,
+          .solution-content .katex * {
+            color: #7c2d12 !important;
           }
 
           .final-answer {
-            margin-top: 5px !important;
-            padding: 0 !important;
-            border: 0 !important;
-            border-radius: 0 !important;
-            background: #fff !important;
-            font-weight: 700 !important;
+            margin-top: 7px !important;
+            padding: 7px 10px !important;
+            border: 1px solid #86efac !important;
+            border-radius: 5px !important;
+            background: #dcfce7 !important;
+            color: #166534 !important;
+            font-weight: 800 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+          .final-answer .katex,
+          .final-answer .katex * {
+            color: #166534 !important;
           }
 
           .answer-key {
