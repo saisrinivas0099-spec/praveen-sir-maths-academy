@@ -1283,6 +1283,30 @@ export default function Curation({ mode = "DPP" }) {
             color: #ffffff !important;
             font-size: 19pt !important;
             line-height: 1.25 !important;
+            letter-spacing: .2px !important;
+          }
+
+          .print-banner p {
+            margin: 7px 0 0 !important;
+            color: #e7efff !important;
+            font-size: 8.5pt !important;
+            line-height: 1.5 !important;
+          }
+
+          .question-card .question-text {
+            color: #142b4c !important;
+            font-size: 10.5pt !important;
+            line-height: 1.75 !important;
+          }
+
+          .question-card > div:first-child strong {
+            display: inline-block !important;
+            padding: 3px 8px !important;
+            border-radius: 5px !important;
+            background: #eaf1ff !important;
+            color: #17458a !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
 
           .print-banner p {
@@ -1425,17 +1449,40 @@ export default function Curation({ mode = "DPP" }) {
           }
 
           .solution-content {
-            margin-top: 4px !important;
-            padding: 9px 11px !important;
-            border: 1px solid #f1dfb8 !important;
-            border-left: 3px solid #D9A441 !important;
-            border-radius: 6px !important;
-            background: #fffaf0 !important;
-            color: #293b59 !important;
-            white-space: pre-wrap !important;
-            line-height: 1.85 !important;
+            margin-top: 5px !important;
+            padding: 12px 14px !important;
+            border: 1px solid #e5d5ad !important;
+            border-left: 4px solid #c79a3b !important;
+            border-radius: 8px !important;
+            background: linear-gradient(135deg,#fffdf7 0%,#fff8e9 100%) !important;
+            color: #243653 !important;
+            white-space: normal !important;
+            font-size: 9.7pt !important;
+            line-height: 1.75 !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+          }
+
+          .solution-content .math-text > div {
+            display: block !important;
+            margin: 5px 0 !important;
+            padding: 0 !important;
+            line-height: 1.75 !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+
+          .solution-content .katex-display {
+            margin: 3px 0 !important;
+            text-align: center !important;
+          }
+
+          .solution-content .katex {
+            font-size: 1em !important;
+          }
+
+          .answer-panel {
+            box-shadow: 0 2px 8px rgba(25,55,95,.05) !important;
           }
 
           .solution-content .katex,
