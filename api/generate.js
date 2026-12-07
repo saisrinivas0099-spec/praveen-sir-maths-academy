@@ -377,7 +377,7 @@ async function callGemini(apiKey, model, prompt) {
 
   const timeout = setTimeout(() => {
     controller.abort();
-  }, 65000);
+  }, 50000);
 
   try {
     const response = await fetch(
@@ -897,7 +897,7 @@ export default {
 
       if (error.name === "AbortError") {
         message =
-          "Gemini request timed out. Try generating fewer questions.";
+          "AI generation took too long and was stopped before Vercel closed the request. Please try fewer questions (5–10) or retry in a moment.";
       }
 
       return jsonResponse({
