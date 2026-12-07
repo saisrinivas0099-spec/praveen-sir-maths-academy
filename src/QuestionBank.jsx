@@ -2,6 +2,13 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Search, Copy, Download, Trash2, Pencil, X, Save, BookOpen, Hash, Cloud, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
 
 const STORAGE_KEY = "psma_question_bank_v1";
+const DELETED_KEY = "psma_question_bank_deleted_v1";
+function readDeletedIds() {
+  try {
+    const value = JSON.parse(localStorage.getItem(DELETED_KEY) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
 const emptyForm = {
   exam: "AP EAPCET",
   chapter: "",
@@ -47,10 +54,12 @@ export default function QuestionBank() {
   const [notice, setNotice] = useState("");
   const [driveStatus, setDriveStatus] = useState({ checking: true, connected: false, syncing: false, error: "" });
   const [cloudReady, setCloudReady] = useState(false);
+  const [deletedIds, setDeletedIds] = useState(readDeletedIds);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(questions));
-  }, [questions]);
+    localStorage.setItem(DELETED_KEY, JSON.stringify(deletedIds));
+  }, [questions, deletedIds]);
 
   useEffect(() => {
     let active = true;
@@ -67,6 +76,7 @@ export default function QuestionBank() {
         const pullResponse = await fetch("/api/drive?action=pull", { credentials: "include" });
         const cloud = await pullResponse.json();
         if (!pullResponse.ok || !cloud.success) throw new Error(cloud.error || "Could not load Google Drive Question Bank.");
+        const deleted = new Set([...(cloud.deletedIds || []), ...readDeletedIds()]);
         const merged = new Map();
         [...(cloud.questions || []), ...readQuestions()].forEach(item => {
           if (!item || !item.id) return;
@@ -76,7 +86,8 @@ export default function QuestionBank() {
           if (!oldItem || itemTime >= oldTime) merged.set(item.id, item);
         });
         if (!active) return;
-        setQuestions([...merged.values()]);
+        setDeletedIds([...deleted]);
+        setQuestions([...merged.values()].filter(item => !deleted.has(item.id)));
         setDriveStatus({ checking: false, connected: true, syncing: false, error: "", lastSync: cloud.updatedAt || "" });
         setCloudReady(true);
       } catch (error) {
@@ -98,7 +109,7 @@ export default function QuestionBank() {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ questions })
+          body: JSON.stringify({ questions, deletedIds })
         });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || "Google Drive sync failed.");
@@ -108,7 +119,7 @@ export default function QuestionBank() {
       }
     }, 1200);
     return () => clearTimeout(timer);
-  }, [questions, cloudReady, driveStatus.connected]);
+  }, [questions, deletedIds, cloudReady, driveStatus.connected]);
 
   const exams = useMemo(() => ["All", ...new Set(questions.map(q => q.exam).filter(Boolean))], [questions]);
   const filtered = useMemo(() => questions.filter(q => {
@@ -169,6 +180,7 @@ export default function QuestionBank() {
   function deleteQuestion(id) {
     if (!window.confirm(`Delete question ${id}?`)) return;
     setQuestions(current => current.filter(q => q.id !== id));
+    setDeletedIds(current => [...new Set([...current, id])]);
     if (editingId === id) resetForm();
     setNotice("Question deleted.");
   }
@@ -233,7 +245,7 @@ export default function QuestionBank() {
               method: "POST",
               credentials: "include",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ questions })
+              body: JSON.stringify({ questions, deletedIds })
             }).then(async response => {
               const result = await response.json();
               if (!response.ok || !result.success) throw new Error(result.error || "Sync failed.");
