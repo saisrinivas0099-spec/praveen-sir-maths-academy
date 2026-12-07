@@ -340,17 +340,42 @@ If a question cannot be verified confidently,
 replace it with a new verified question.
 
 ==================================================
-6. SOLUTION FORMAT
+6. PREMIUM STEP-BY-STEP SOLUTION FORMAT
 ==================================================
 
-If solutions are requested:
+If solutions are requested, write every solution as a clean,
+teacher-style, LINE-BY-LINE mathematical derivation.
 
-- Give the relevant formula.
-- Show substitution.
-- Show mathematical working.
-- Include important intermediate calculations.
-- End with the final answer.
-- Keep solutions concise but complete.
+STRICT FORMATTING RULES:
+- NEVER write the complete solution as one paragraph.
+- Put EACH logical mathematical step on a separate line.
+- Use an actual newline character between every step in the JSON string.
+- Do not join steps with commas or semicolons.
+- Keep each line short, readable and mathematically complete.
+- Do not omit intermediate algebraic steps.
+- Use numbered steps (Step 1:, Step 2:, Step 3:) when the solution
+  has multiple transformations.
+- Put important equations on their own display-math line using $...$.
+- Keep explanatory sentences on separate lines from equations.
+- Finish with a separate "Final Answer:" line.
+- Do not put the entire derivation inside one $...$ block.
+
+RECOMMENDED STRUCTURE:
+Given: [write the required information]
+Required: [state what is to be found]
+Formula: [write the relevant formula]
+
+Step 1: [first operation]
+$[equation]$
+Step 2: [substitution]
+$[equation]$
+Step 3: [simplification]
+$[equation]$
+
+Final Answer: [final result]
+
+Adapt the structure to the problem. Do not include irrelevant headings
+for very short questions, but ALWAYS preserve line-by-line working.
 
 Use readable LaTeX.
 
@@ -358,12 +383,12 @@ Inline:
 $\\frac{x}{2}$
 
 Display:
-$$\\int f(x)\\,dx$$
+$\\int f(x)\\,dx$
 
-Avoid malformed LaTeX.
+Avoid malformed LaTeX. Never output literal escaped newline text such as \\n;
+use actual newlines in the solution string.
 
-If solutions are not requested,
-return an empty solution string.
+If solutions are not requested, return an empty solution string.
 
 ==================================================
 7. FINAL CHECK
