@@ -1183,296 +1183,185 @@ export default function Curation({ mode = "DPP" }) {
         }
 
         /* ==========================================
-           PROFESSIONAL A4 PDF PRINT STYLING
+           CLEAN A4 PDF
         ========================================== */
-
         @media print {
-
           @page {
-            size:A4 portrait;
-            margin:18mm 17mm 18mm 17mm;
+            size: A4 portrait;
+            margin: 16mm 17mm;
+            @bottom-center {
+              content: counter(page);
+              color: #9ca3af;
+              font: 8pt Arial, sans-serif;
+            }
           }
 
-          html,
-          body {
-            margin:0 !important;
-            padding:0 !important;
-            width:100% !important;
-            background:#fff !important;
-            color:#111827 !important;
-            font-family:Arial,Helvetica,sans-serif !important;
-            font-size:11pt !important;
-          }
-
-          body {
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            background: #fff !important;
+            color: #111827 !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            font-size: 10.5pt !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
 
           .no-print,
           .print-banner,
           .final-footer {
-            display:none !important;
+            display: none !important;
           }
 
           .curation-page {
-            margin:0 !important;
-            padding:0 !important;
-            width:100% !important;
-          }
-
-          .print-banner {
-            display:block !important;
-            background:#fff !important;
-            color:#102B50 !important;
-            border:0 !important;
-            border-bottom:2px solid #D9A441 !important;
-            padding:0 0 10px !important;
-            margin:0 0 14px !important;
-          }
-
-          .print-banner .academy-name,
-          .print-banner > div:not(.academy-name) {
-            display:none !important;
-          }
-
-          .print-banner h2 {
-            color:#102B50 !important;
-            margin:0 !important;
-            font-size:18pt !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
           }
 
           .print-paper {
-            display:block !important;
-            width:100% !important;
-            max-width:none !important;
-            margin:0 !important;
-            padding:0 !important;
-            border:0 !important;
-            border-radius:0 !important;
-            box-shadow:none !important;
-            background:#fff !important;
+            display: block !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            background: #fff !important;
           }
 
           .question-card {
-            display:block !important;
-            width:100% !important;
-            border:0 !important;
-            border-bottom:1px solid #dbe3ee !important;
-            border-left:2px solid #D9A441 !important;
-            border-radius:0 !important;
-            padding:10px 8px 13px !important;
-            margin:0 0 11px !important;
-            background:#fff !important;
-            color:#111827 !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
+            display: block !important;
+            width: 100% !important;
+            margin: 0 0 13px !important;
+            padding: 0 0 11px !important;
+            border: 0 !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            border-radius: 0 !important;
+            background: #fff !important;
+            color: #111827 !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
           }
 
           .question-card > div:first-child {
-            margin-bottom:8px !important;
-          }
-
-          .question-card > div:first-child span {
-            color:#64748b !important;
-            font-size:9pt !important;
+            margin: 0 0 6px !important;
           }
 
           .question-card > div:first-child strong {
-            color:#102B50 !important;
-            font-size:11pt !important;
+            color: #111827 !important;
+            font-size: 10.5pt !important;
+            font-weight: 700 !important;
           }
 
+          .question-text,
           .question-card .math-text {
-            font-size:11pt !important;
-            line-height:1.75 !important;
-            color:#111827 !important;
-            overflow-wrap:break-word !important;
+            color: #111827 !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            font-size: 10.5pt !important;
+            line-height: 1.65 !important;
+            overflow-wrap: anywhere !important;
           }
 
-          .question-card > div[style*="display: grid"] {
-            display:grid !important;
-            grid-template-columns:1fr 1fr !important;
-            gap:8px 16px !important;
-            margin-top:10px !important;
-            font-size:10.5pt !important;
-          }
-
-          .answer-panel {
-            margin-top:10px !important;
-            padding:10px 12px !important;
-            border:0 !important;
-            border-left:2px solid #D9A441 !important;
-            border-radius:0 !important;
-            background:#f7f9fc !important;
-            color:#111827 !important;
-            font-size:10pt !important;
-            line-height:1.75 !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
-          }
-
-          .answer-panel .math-text {
-            font-size:10pt !important;
-            line-height:1.7 !important;
+          .options-grid {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 6px 18px !important;
+            margin-top: 8px !important;
+            color: #111827 !important;
+            font-size: 10pt !important;
+            line-height: 1.6 !important;
           }
 
           .katex-display {
-            overflow:visible !important;
-            margin:6px 0 !important;
-            padding:2px 0 !important;
+            overflow: visible !important;
+            margin: 4px 0 !important;
+            padding: 1px 0 !important;
           }
 
           .katex {
-            font-size:1em !important;
-          }
-
-          .answer-key {
-            margin-top:20px !important;
-            padding:13px !important;
-            background:#fff !important;
-            border:1px solid #dbe3ee !important;
-            border-top:3px solid #D9A441 !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
-          }
-
-          .answer-key h3 {
-            color:#102B50 !important;
-            font-size:12pt !important;
-            margin-bottom:12px !important;
-          }
-
-          .answer-key-grid {
-            grid-template-columns:repeat(5,minmax(0,1fr)) !important;
-            gap:9px 12px !important;
-            font-size:10pt !important;
-          }
-
-          .answer-key-grid > div {
-            break-inside:avoid !important;
+            font-size: 1em !important;
           }
 
           .math-text,
           .answer-panel,
           .question-card {
-            overflow:visible !important;
+            overflow: visible !important;
           }
-        }
 
-
-        /* PROFESSIONAL PDF DESIGN OVERRIDES */
-        .print-banner {
-          background:#fff !important;
-          color:#173B70 !important;
-          border:0 !important;
-          border-bottom:3px solid #D5A52C !important;
-          padding:0 0 12px !important;
-          margin:0 0 20px !important;
-          -webkit-print-color-adjust:exact;
-          print-color-adjust:exact;
-        }
-        .print-banner .academy-name,
-        .print-banner > div { display:none !important; }
-        .print-banner h2 {
-          margin:0 !important;
-          color:#173B70 !important;
-          font-size:22px !important;
-          font-weight:800 !important;
-        }
-        .question-card {
-          background:#fff !important;
-          border:0 !important;
-          border-bottom:1px solid #e2e8f0 !important;
-          border-left:3px solid #D5A52C !important;
-          border-radius:0 !important;
-          padding:12px 10px 15px !important;
-          margin:0 0 14px !important;
-          break-inside:avoid;
-          page-break-inside:avoid;
-          -webkit-print-color-adjust:exact;
-          print-color-adjust:exact;
-        }
-        .question-text {
-          color:#174A91 !important;
-          font-size:14px;
-          line-height:1.9;
-          white-space:pre-wrap;
-          overflow-wrap:break-word;
-        }
-        .question-text .katex,
-        .question-text .katex * { color:#111827 !important; }
-        .options-grid {
-          display:grid;
-          grid-template-columns:1fr 1fr;
-          gap:9px 18px;
-          margin-top:12px;
-          color:#303846;
-          font-size:13px;
-          line-height:1.8;
-        }
-        .options-grid .katex,
-        .options-grid .katex * { color:#111827 !important; }
-        .answer-panel {
-          margin-top:13px !important;
-          padding:13px 15px !important;
-          background:#FFF5DF !important;
-          border-left:4px solid #D98A19 !important;
-          border-radius:7px !important;
-          color:#8A5700 !important;
-          font-size:12px;
-          line-height:1.9;
-          -webkit-print-color-adjust:exact;
-          print-color-adjust:exact;
-        }
-        .answer-heading,
-        .solution-heading {
-          color:#8A5700 !important;
-          font-weight:800;
-        }
-        .solution-heading { margin-top:10px; }
-        .solution-content {
-          margin-top:7px;
-          color:#704500 !important;
-          line-height:1.9;
-          white-space:pre-wrap;
-        }
-        .final-answer {
-          margin-top:10px;
-          padding:9px 12px;
-          background:#E7F5EB !important;
-          border-left:4px solid #18733B;
-          border-radius:6px;
-          color:#18733B !important;
-          font-weight:800;
-          -webkit-print-color-adjust:exact;
-          print-color-adjust:exact;
-        }
-        .final-answer .katex,
-        .final-answer .katex * { color:#18733B !important; }
-        .final-footer { display:none !important; }
-        @media print {
-          body { background:#fff !important; }
-          .print-banner {
-            display:block !important;
-            background:#fff !important;
-            border-bottom:3px solid #D5A52C !important;
-            margin-bottom:17px !important;
-            padding-bottom:11px !important;
-          }
-          .print-banner h2 { color:#173B70 !important; font-size:18pt !important; }
-          .question-text { color:#174A91 !important; font-size:11pt !important; }
-          .options-grid { grid-template-columns:1fr 1fr !important; }
           .answer-panel {
-            background:#FFF5DF !important;
-            color:#8A5700 !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
+            margin: 8px 0 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: #fff !important;
+            color: #111827 !important;
+            font-size: 9.5pt !important;
+            line-height: 1.6 !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
           }
-          .final-answer { background:#E7F5EB !important; color:#18733B !important; }
-          .katex-display { overflow:visible !important; margin:6px 0 !important; }
-          .katex { font-size:1em !important; }
+
+          .answer-heading,
+          .solution-heading,
+          .solution-content,
+          .final-answer,
+          .final-answer .katex,
+          .final-answer .katex * {
+            color: #111827 !important;
+          }
+
+          .solution-heading {
+            margin-top: 6px !important;
+          }
+
+          .solution-content {
+            margin-top: 3px !important;
+            white-space: pre-wrap !important;
+          }
+
+          .final-answer {
+            margin-top: 5px !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: #fff !important;
+            font-weight: 700 !important;
+          }
+
+          .answer-key {
+            margin-top: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: #fff !important;
+            break-before: page !important;
+            page-break-before: always !important;
+          }
+
+          .answer-key h3 {
+            margin: 0 0 12px !important;
+            color: #111827 !important;
+            font-size: 12pt !important;
+            font-weight: 700 !important;
+            letter-spacing: 0 !important;
+          }
+
+          .answer-key-grid {
+            display: grid !important;
+            grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+            gap: 8px 12px !important;
+            color: #111827 !important;
+            font-size: 10pt !important;
+            line-height: 1.5 !important;
+          }
+
+          .answer-key-grid > div {
+            break-inside: avoid !important;
+          }
         }
+
       `}</style>
 
       {/* HEADER */}
