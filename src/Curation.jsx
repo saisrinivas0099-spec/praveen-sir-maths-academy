@@ -532,6 +532,7 @@ export default function Curation({ mode = "DPP" }) {
   const [paperTitle, setPaperTitle] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [showAnswers, setShowAnswers] = useState(true);
@@ -593,91 +594,133 @@ export default function Curation({ mode = "DPP" }) {
       return;
     }
 
+    const requestedCount = Number(count);
+    if (!Number.isInteger(requestedCount) || requestedCount < 1 || requestedCount > 50) {
+      setError("Question count must be between 1 and 50.");
+      return;
+    }
+
     setLoading(true);
+    setGenerationProgress("Preparing batches...");
     setQuestions([]);
 
+    const allQuestions = [];
+    const batchSize = 5;
+    const totalBatches = Math.ceil(requestedCount / batchSize);
+
     try {
-      const response = await fetch("/api/generate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          mode,
-          exam: examName,
-          subject,
-          chapters: selectedChapters,
-          topics: [...new Set(selectedTopics.map(value => value.split("|||")[1]))],
-          subtopics: [...new Set(selectedSubtopics.map(value => value.split("|||")[2]))],
-          topicSelections: selectedTopics.map(value => {
-            const [chapter, topic] = value.split("|||");
-            return { chapter, topic };
-          }),
-          subtopicSelections: selectedSubtopics.map(value => {
-            const [chapter, topic, subtopic] = value.split("|||");
-            return { chapter, topic, subtopic };
-          }),
-          difficulties: selectedDifficulties,
-          count,
-          questionType,
-          title,
-          sourceStyle,
-          includeSolutions
-        })
-      });
+      for (let offset = 0; offset < requestedCount; offset += batchSize) {
+        const batchNumber = Math.floor(offset / batchSize) + 1;
+        const batchCount = Math.min(batchSize, requestedCount - offset);
 
-      const rawResponse = await response.text();
+        setGenerationProgress(`Generating batch ${batchNumber} of ${totalBatches} (${allQuestions.length}/${requestedCount} ready)`);
 
-      let data;
+        const response = await fetch("/api/generate", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            mode,
+            exam: examName,
+            subject,
+            chapters: selectedChapters,
+            topics: [...new Set(selectedTopics.map(value => value.split("|||")[1]))],
+            subtopics: [...new Set(selectedSubtopics.map(value => value.split("|||")[2]))],
+            topicSelections: selectedTopics.map(value => {
+              const [chapter, topic] = value.split("|||");
+              return { chapter, topic };
+            }),
+            subtopicSelections: selectedSubtopics.map(value => {
+              const [chapter, topic, subtopic] = value.split("|||");
+              return { chapter, topic, subtopic };
+            }),
+            difficulties: selectedDifficulties,
+            count: batchCount,
+            questionType,
+            title,
+            sourceStyle,
+            includeSolutions,
+            excludeQuestions: allQuestions.map(q => q.question)
+          })
+        });
 
-      try {
-        data = JSON.parse(rawResponse);
-      } catch {
-        console.error("SERVER RESPONSE:", rawResponse);
+        const rawResponse = await response.text();
+        let data;
 
-        throw new Error(
-          "Server returned invalid JSON: " +
-          rawResponse.slice(0, 250)
+        try {
+          data = JSON.parse(rawResponse);
+        } catch {
+          console.error("SERVER RESPONSE:", rawResponse);
+          throw new Error(
+            `Batch ${batchNumber} returned invalid server JSON: ` +
+            rawResponse.slice(0, 220)
+          );
+        }
+
+        if (!response.ok || !data.success) {
+          throw new Error(
+            `Batch ${batchNumber}/${totalBatches} failed: ` +
+            (data.error || `HTTP ${response.status}`)
+          );
+        }
+
+        if (!Array.isArray(data.questions) || data.questions.length !== batchCount) {
+          throw new Error(
+            `Batch ${batchNumber} returned ${data.questions?.length || 0} questions; expected ${batchCount}.`
+          );
+        }
+
+        const formatted = data.questions.map((q, i) => ({
+          ...q,
+          questionNumber: offset + i + 1,
+          options: Array.isArray(q.options) ? q.options : [],
+          source: "Online"
+        }));
+
+        allQuestions.push(...formatted);
+        setQuestions(uniqueQuestions(allQuestions));
+        setPaperTitle(data.paperTitle || title);
+
+        setGenerationProgress(
+          `Completed batch ${batchNumber} of ${totalBatches} — ${allQuestions.length}/${requestedCount} questions`
         );
       }
 
-      if (!response.ok || !data.success) {
-        throw new Error(
-          data.error || "Question generation failed."
-        );
-      }
-
-      if (!Array.isArray(data.questions)) {
-        throw new Error("Questions array is missing.");
-      }
-
-      const formatted = data.questions.map((q, i) => ({
+      const finalQuestions = uniqueQuestions(allQuestions).map((q, i) => ({
         ...q,
-        questionNumber: i + 1,
-        options: Array.isArray(q.options) ? q.options : [],
-        source: "Online"
+        questionNumber: i + 1
       }));
 
-      const unique = uniqueQuestions(formatted);
+      setQuestions(finalQuestions);
 
-      if (!unique.length) {
-        throw new Error("No valid questions received.");
-      }
-
-      setPaperTitle(data.paperTitle || title);
-      setQuestions(unique);
-
-      const removed = formatted.length - unique.length;
-
+      const removed = allQuestions.length - finalQuestions.length;
       setNotice(
-        `${unique.length} questions generated.` +
-        (removed ? ` ${removed} duplicate questions removed.` : "")
+        `DPP ready: ${finalQuestions.length} of ${requestedCount} questions generated.` +
+        (removed ? ` ${removed} duplicate questions removed across batches.` : "")
       );
 
+      if (finalQuestions.length < requestedCount) {
+        setError(
+          `Only ${finalQuestions.length} unique questions were generated. Please generate the missing ${requestedCount - finalQuestions.length} questions separately.`
+        );
+      }
     } catch (err) {
-      setError(err.message || "Online generation failed.");
+      const partial = uniqueQuestions(allQuestions).map((q, i) => ({
+        ...q,
+        questionNumber: i + 1
+      }));
+      setQuestions(partial);
+
+      setError(
+        (err.message || "Online generation failed.") +
+        (partial.length
+          ? ` Partial DPP saved on screen: ${partial.length}/${requestedCount} questions are ready. You can download these while we retry the failed batch.`
+          : "")
+      );
     } finally {
       setLoading(false);
+      setGenerationProgress("");
     }
   }
 
@@ -1950,7 +1993,7 @@ export default function Curation({ mode = "DPP" }) {
                   }
 
                   {loading
-                    ? "Generating..."
+                    ? (generationProgress || "Generating...")
                     : `Generate ${mode} Questions`
                   }
                 </button>
