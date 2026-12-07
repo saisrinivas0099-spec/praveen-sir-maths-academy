@@ -1996,7 +1996,144 @@ export default function Curation({ mode = "DPP" }) {
           }
         }
 
-      `}</style>
+      `}
+
+        /* PRINT EDITORIAL LAYOUT — STUDENT HANDOUT */
+        @media print {
+          @page { size:A4 portrait; margin:16mm 17mm; }
+
+          /* Keep only the selected chapter name as the paper's small running heading. */
+          .print-banner {
+            display:block !important;
+            margin:0 0 12pt !important;
+            padding:0 0 6pt !important;
+            border:0 !important;
+            border-bottom:1pt solid #b18a45 !important;
+            border-radius:0 !important;
+            background:transparent !important;
+            color:#173653 !important;
+            font-family:Arial,Helvetica,sans-serif !important;
+            font-size:10pt !important;
+            font-weight:700 !important;
+            letter-spacing:.15pt !important;
+            line-height:1.35 !important;
+          }
+
+          .print-paper::before {
+            content:"";
+            position:fixed;
+            inset:4mm;
+            border:.7pt solid #9aa9b8;
+            outline:.35pt solid #d9e0e7;
+            outline-offset:1.4mm;
+            pointer-events:none;
+            z-index:99999;
+          }
+
+          .print-paper {
+            color:#172638 !important;
+            font-family:Georgia,"Times New Roman",serif !important;
+            font-size:10.5pt !important;
+            line-height:1.62 !important;
+          }
+
+          .question-card {
+            margin:0 0 13pt !important;
+            padding:0 0 11pt !important;
+            border:0 !important;
+            border-bottom:.55pt solid #d8dee6 !important;
+            border-radius:0 !important;
+            background:transparent !important;
+            box-shadow:none !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+
+          .question-card > div:first-child { margin-bottom:5pt !important; }
+          .question-card > div:first-child strong {
+            padding:0 !important;
+            background:transparent !important;
+            color:#173653 !important;
+            font-family:Arial,Helvetica,sans-serif !important;
+            font-size:10pt !important;
+            font-weight:800 !important;
+          }
+
+          .question-text, .question-card .math-text {
+            color:#182536 !important;
+            font-family:Georgia,"Times New Roman",serif !important;
+            font-size:10.5pt !important;
+            line-height:1.68 !important;
+          }
+
+          .options-grid {
+            display:grid !important;
+            grid-template-columns:1fr 1fr !important;
+            gap:5pt 16pt !important;
+            margin:8pt 0 0 8pt !important;
+          }
+          .options-grid > div {
+            padding:2pt 0 !important;
+            border:0 !important;
+            border-radius:0 !important;
+            background:transparent !important;
+            color:#26384a !important;
+            font-family:Georgia,"Times New Roman",serif !important;
+            font-size:10pt !important;
+            line-height:1.5 !important;
+          }
+
+          .answer-panel {
+            margin-top:8pt !important;
+            padding:8pt 10pt !important;
+            border:.6pt solid #d5dde6 !important;
+            border-left:2pt solid #b18a45 !important;
+            border-radius:2pt !important;
+            background:#faf9f6 !important;
+            color:#253447 !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+          .answer-heading, .solution-heading {
+            color:#173653 !important;
+            font-family:Arial,Helvetica,sans-serif !important;
+            font-size:9pt !important;
+            font-weight:700 !important;
+          }
+          .solution-content {
+            color:#253447 !important;
+            font-family:Georgia,"Times New Roman",serif !important;
+            font-size:9.8pt !important;
+            line-height:1.62 !important;
+          }
+          .final-answer {
+            margin-top:7pt !important;
+            padding-top:5pt !important;
+            border-top:.5pt solid #d8dee6 !important;
+            color:#173653 !important;
+            font-family:Arial,Helvetica,sans-serif !important;
+            font-size:8.8pt !important;
+            font-weight:700 !important;
+          }
+          .answer-key {
+            margin-top:16pt !important;
+            padding:10pt 12pt !important;
+            border:.7pt solid #b9c4cf !important;
+            border-top:2pt solid #b18a45 !important;
+            background:#fbfbfa !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+          .katex-display {
+            max-width:100% !important;
+            overflow:visible !important;
+            margin:7pt 0 !important;
+            text-align:center !important;
+          }
+          .katex { font-size:1.02em !important; }
+        }
+
+      </style>
 
       {/* HEADER */}
 
