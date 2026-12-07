@@ -1794,6 +1794,208 @@ export default function Curation({ mode = "DPP" }) {
           }
         }
 
+
+        /* ==========================================
+           TEXTBOOK-GRADE A4 PRINT EDITION
+        ========================================== */
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 15mm 16mm 16mm !important;
+          }
+
+          html, body, #root {
+            background:#fff !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+          }
+
+          /* A restrained double-line frame is repeated on every printed page. */
+          .print-paper::before {
+            content:"";
+            position:fixed;
+            inset:5mm;
+            border:1px solid #193653;
+            box-shadow:inset 0 0 0 2px #fff, inset 0 0 0 3px #d8bd83;
+            pointer-events:none;
+            z-index:99999;
+          }
+
+          .print-paper {
+            color:#172638 !important;
+            font-family:Georgia,"Times New Roman",serif !important;
+            font-size:10.5pt !important;
+            line-height:1.62 !important;
+          }
+
+          .print-banner {
+            display:block !important;
+            margin:0 0 17px !important;
+            padding:0 0 12px !important;
+            border:0 !important;
+            border-bottom:2px solid #193653 !important;
+            border-radius:0 !important;
+            background:#fff !important;
+            color:#172638 !important;
+            text-align:center !important;
+          }
+          .print-brand {
+            color:#193653 !important;
+            font-family:Arial,Helvetica,sans-serif !important;
+            font-size:9pt !important;
+            font-weight:800 !important;
+            letter-spacing:2px !important;
+            margin-bottom:7px !important;
+          }
+          .print-document-title {
+            color:#142b49 !important;
+            font-family:Georgia,"Times New Roman",serif !important;
+            font-size:19pt !important;
+            font-weight:700 !important;
+            line-height:1.25 !important;
+            margin:0 0 8px !important;
+          }
+          .print-meta {
+            display:flex !important;
+            justify-content:center !important;
+            flex-wrap:wrap !important;
+            gap:7px 18px !important;
+            color:#8a692c !important;
+            font:700 8pt Arial,Helvetica,sans-serif !important;
+            letter-spacing:.5px !important;
+            text-transform:uppercase !important;
+          }
+          .print-chapters {
+            margin-top:9px !important;
+            color:#3b4654 !important;
+            font:9pt Arial,Helvetica,sans-serif !important;
+            line-height:1.5 !important;
+          }
+          .print-student-line {
+            display:flex !important;
+            justify-content:space-between !important;
+            gap:16px !important;
+            margin-top:13px !important;
+            padding-top:8px !important;
+            border-top:1px solid #d9e0e8 !important;
+            color:#586575 !important;
+            font:8.5pt Arial,Helvetica,sans-serif !important;
+          }
+
+          .question-card {
+            margin:0 0 12px !important;
+            padding:0 0 11px !important;
+            border:0 !important;
+            border-bottom:1px solid #d9e0e8 !important;
+            border-radius:0 !important;
+            background:#fff !important;
+            box-shadow:none !important;
+            break-inside:auto !important;
+            page-break-inside:auto !important;
+          }
+          .question-card > div:first-child {
+            margin-bottom:5px !important;
+          }
+          .question-card > div:first-child strong {
+            display:inline-block !important;
+            min-width:27px !important;
+            padding:2px 6px !important;
+            border:1px solid #d7bd83 !important;
+            border-radius:3px !important;
+            background:#f8f5ed !important;
+            color:#193653 !important;
+            font:700 9pt Arial,Helvetica,sans-serif !important;
+          }
+          .question-text,
+          .question-card .math-text {
+            color:#172638 !important;
+            font-family:Georgia,"Times New Roman",serif !important;
+            font-size:10.5pt !important;
+            line-height:1.65 !important;
+          }
+          .options-grid {
+            display:grid !important;
+            grid-template-columns:1fr 1fr !important;
+            gap:5px 16px !important;
+            margin:8px 0 0 27px !important;
+            color:#29394b !important;
+            font:9.5pt Georgia,"Times New Roman",serif !important;
+          }
+          .options-grid > div {
+            padding:3px 0 !important;
+            border:0 !important;
+            border-radius:0 !important;
+            background:transparent !important;
+            color:#29394b !important;
+          }
+
+          .answer-panel {
+            margin:9px 0 0 27px !important;
+            padding:8px 11px !important;
+            border:1px solid #e0e5eb !important;
+            border-left:3px solid #b58a3b !important;
+            border-radius:2px !important;
+            background:#faf9f6 !important;
+            color:#25364a !important;
+            font:9.5pt Georgia,"Times New Roman",serif !important;
+            line-height:1.6 !important;
+          }
+          .answer-heading,.solution-heading {
+            color:#193653 !important;
+            font:700 9pt Arial,Helvetica,sans-serif !important;
+            margin-bottom:4px !important;
+          }
+          .solution-content {
+            color:#25364a !important;
+            font:9.5pt Georgia,"Times New Roman",serif !important;
+            line-height:1.65 !important;
+          }
+          .final-answer {
+            margin-top:7px !important;
+            padding-top:6px !important;
+            border-top:1px solid #e0e5eb !important;
+            color:#72551f !important;
+            font:700 8.5pt Arial,Helvetica,sans-serif !important;
+          }
+
+          .answer-key {
+            margin-top:18px !important;
+            padding:12px 14px !important;
+            border:1px solid #cbd5df !important;
+            border-top:3px solid #b58a3b !important;
+            background:#faf9f6 !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+          .answer-key h3 {
+            color:#193653 !important;
+            font:700 10pt Arial,Helvetica,sans-serif !important;
+            letter-spacing:1.5px !important;
+          }
+          .answer-key-grid {
+            grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+            gap:7px 12px !important;
+            color:#29394b !important;
+            font:9pt Arial,Helvetica,sans-serif !important;
+          }
+
+          .katex-display {
+            max-width:100% !important;
+            overflow:visible !important;
+            margin:6px 0 !important;
+            text-align:center !important;
+          }
+          .katex { font-size:1.02em !important; }
+          .math-text > div { break-inside:avoid !important; }
+          .no-print,.final-footer { display:none !important; }
+        }
+
+        @media screen {
+          .print-brand,.print-document-title,.print-meta,.print-chapters,.print-student-line {
+            display:none;
+          }
+        }
+
       `}</style>
 
       {/* HEADER */}
@@ -2642,7 +2844,21 @@ export default function Curation({ mode = "DPP" }) {
           {/* Preview banner: hidden in PDF */}
 
           <div className="print-banner">
-            {selectedChapters.join("  ·  ")}
+            <div className="print-brand">PRAVEEN SIR MATHS ACADEMY</div>
+            <div className="print-document-title">{paperTitle || title || "Mathematics Daily Practice Paper"}</div>
+            <div className="print-meta">
+              <span>{examName}</span>
+              <span>{subject}</span>
+              <span>{mode === "DPP" ? "DAILY PRACTICE PAPER" : "PRACTICE TEST"}</span>
+            </div>
+            <div className="print-chapters">
+              <strong>Chapter(s):</strong> {selectedChapters.join(" · ")}
+              {selectedTopics.length > 0 && <><span className="print-meta-separator"> | </span><strong>Topic(s):</strong> {selectedTopics.map(value => value.split("|||")[1]).join(", ")}</>}
+            </div>
+            <div className="print-student-line">
+              <span>Name: __________________________________</span>
+              <span>Date: __________________</span>
+            </div>
           </div>
 
           {questions.map((q, i) => (
