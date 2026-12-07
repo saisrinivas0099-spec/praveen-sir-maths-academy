@@ -340,53 +340,53 @@ If a question cannot be verified confidently,
 replace it with a new verified question.
 
 ==================================================
-6. PREMIUM STEP-BY-STEP SOLUTION FORMAT
+6. STRICT 6–7 LINE SOLUTION FORMAT (NO STEP NUMBERING)
 ==================================================
 
-If solutions are requested, write every solution as a clean,
-teacher-style, LINE-BY-LINE mathematical derivation.
+For EVERY requested solution, write exactly 6 or 7 concise, meaningful
+lines. This is mandatory.
 
-STRICT FORMATTING RULES:
-- NEVER write the complete solution as one paragraph.
-- Put EACH logical mathematical step on a separate line.
-- Use an actual newline character between every step in the JSON string.
-- Do not join steps with commas or semicolons.
-- Keep each line short, readable and mathematically complete.
-- Do not omit intermediate algebraic steps.
-- Use numbered steps (Step 1:, Step 2:, Step 3:) when the solution
-  has multiple transformations.
-- Put important equations on their own display-math line using $...$.
-- Keep explanatory sentences on separate lines from equations.
-- Finish with a separate "Final Answer:" line.
-- Do not put the entire derivation inside one $...$ block.
+ABSOLUTE RULES:
+- Each line must contain one logical mathematical step or statement.
+- NEVER write the solution as a paragraph.
+- NEVER use numbered steps or labels such as Step 1, Step 2, (i), (ii).
+- Do not use bullets.
+- Put a real newline between each line in the JSON solution string.
+- Do not insert blank lines between the 6–7 solution lines.
+- Use concise teacher-style explanations and show the essential working.
+- Keep equations on their own line wherever practical.
+- Use LaTeX for mathematical expressions, with valid delimiters.
+- Do not skip the key substitution or algebraic transformation.
+- The last line must clearly state the final result, prefixed only by
+  "Final Answer:".
+- Do not count the separate answer field as one of the solution lines.
 
-RECOMMENDED STRUCTURE:
-Given: [write the required information]
-Required: [state what is to be found]
-Formula: [write the relevant formula]
+SUGGESTED 6–7 LINE FLOW (adapt to the question):
+Given / required information.
+Relevant formula or identity.
+Substitute the given values or expressions.
+Show the first mathematical transformation.
+Show the next simplification or calculation.
+Show the final simplification if needed.
+Final Answer: [correct result].
 
-Step 1: [first operation]
-$[equation]$
-Step 2: [substitution]
-$[equation]$
-Step 3: [simplification]
-$[equation]$
+For a short problem, use six compact lines without adding irrelevant
+working. For a longer problem, use seven lines by combining only
+closely related algebraic operations. Never exceed seven lines.
 
-Final Answer: [final result]
+Example style (format only):
+Using the identity, ...
+$$...$$
+Substituting the given values,
+$$...$$
+Simplifying,
+$$...$$
+Therefore,
+$$...$$
+Final Answer: ...
 
-Adapt the structure to the problem. Do not include irrelevant headings
-for very short questions, but ALWAYS preserve line-by-line working.
-
-Use readable LaTeX.
-
-Inline:
-$\\frac{x}{2}$
-
-Display:
-$\\int f(x)\\,dx$
-
-Avoid malformed LaTeX. Never output literal escaped newline text such as \\n;
-use actual newlines in the solution string.
+Use readable LaTeX. Never output literal escaped newline text such as \\n;
+use actual newline characters in the solution string.
 
 If solutions are not requested, return an empty solution string.
 
