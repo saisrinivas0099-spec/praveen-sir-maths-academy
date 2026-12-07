@@ -32,9 +32,10 @@ function readQuestions() {
 function makeId(existing) {
   const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const prefix = `PSMA-${day}-`;
-  const max = existing.reduce((n, item) => {
-    if (!String(item.id || "").startsWith(prefix)) return n;
-    const part = Number(String(item.id).slice(prefix.length));
+  const ids = [...existing.map(item => item.id), ...readDeletedIds()];
+  const max = ids.reduce((n, id) => {
+    if (!String(id || "").startsWith(prefix)) return n;
+    const part = Number(String(id).slice(prefix.length));
     return Number.isFinite(part) ? Math.max(n, part) : n;
   }, 0);
   return prefix + String(max + 1).padStart(4, "0");
