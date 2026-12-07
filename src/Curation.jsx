@@ -536,6 +536,8 @@ export default function Curation({ mode = "DPP" }) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [showAnswers, setShowAnswers] = useState(true);
+  const [driveFile, setDriveFile] = useState(null);
+  const [driveUploading, setDriveUploading] = useState(false);
 
   const chapters = useMemo(
     () => getChapters(exam),
@@ -973,6 +975,59 @@ export default function Curation({ mode = "DPP" }) {
       window.print();
       setShowAnswers(true);
     }, 500);
+  }
+
+  async function uploadPdfToDrive() {
+    if (!driveFile) {
+      setError("ముందుగా PDF file select చేయండి.");
+      return;
+    }
+    if (!questions.length) {
+      setError("Upload చేయడానికి questions లేవు.");
+      return;
+    }
+
+    setDriveUploading(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const bytes = new Uint8Array(await driveFile.arrayBuffer());
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+      }
+      const fileBase64 = btoa(binary);
+
+      const response = await fetch("/api/drive-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fileName: driveFile.name,
+          mimeType: driveFile.type || "application/pdf",
+          fileBase64,
+          date: new Date().toISOString().slice(0, 10),
+          exam: examName,
+          chapterTopic: selectedChapters.join(", "),
+          difficulty: selectedDifficulties.join(", "),
+          questions: questions.length,
+          qcStatus: "Passed"
+        })
+      });
+
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Google Drive upload failed.");
+      }
+
+      setNotice("PDF Driveలో upload అయింది. Master Sheet row " + result.sheetRow + " update అయింది. " + result.fileUrl);
+      setDriveFile(null);
+    } catch (err) {
+      setError(err.message || "Drive upload failed.");
+    } finally {
+      setDriveUploading(false);
+    }
   }
 
 
@@ -2388,6 +2443,29 @@ export default function Curation({ mode = "DPP" }) {
               <Download size={15} />
               Download Faculty PDF
             </button>
+
+            <div style={{ marginTop: 14, padding: 12, border: "1px solid #dce4f0", borderRadius: 10, background: "#f8fafc" }}>
+              <div style={{ fontSize: 12, fontWeight: 800, color: "#102B50", marginBottom: 8 }}>
+                Google Drive + Master Sheet
+              </div>
+              <input
+                type="file"
+                accept="application/pdf,.pdf"
+                onChange={e => setDriveFile(e.target.files?.[0] || null)}
+                style={{ width: "100%", fontSize: 11, marginBottom: 8 }}
+              />
+              <button
+                className="primary"
+                style={{ width: "100%", background: "#166534" }}
+                onClick={uploadPdfToDrive}
+                disabled={driveUploading || !driveFile || !questions.length}
+              >
+                {driveUploading ? "Uploading..." : "Upload PDF + Update Master Sheet"}
+              </button>
+              <p style={{ fontSize: 10, color: "#64748b", lineHeight: 1.5, margin: "7px 0 0" }}>
+                PDFని ముందుగా Save as PDF చేసి, ఇక్కడ select చేయండి.
+              </p>
+            </div>
 
             <button
               className="secondary"
