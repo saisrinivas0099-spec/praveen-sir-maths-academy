@@ -387,9 +387,12 @@ Return ONLY valid JSON matching the required schema.
 async function callGemini(apiKey, model, prompt) {
   const controller = new AbortController();
 
+  // Vercel is configured for a 300-second function duration.
+  // Allow Gemini up to 120 seconds so normal 5–10 question papers
+  // with worked solutions are not aborted prematurely.
   const timeout = setTimeout(() => {
     controller.abort();
-  }, 50000);
+  }, 120000);
 
   try {
     const response = await fetch(
@@ -995,7 +998,7 @@ the options. Never copy an option twice. Return JSON only.
 
       if (error.name === "AbortError") {
         message =
-          "AI generation took too long and was stopped before Vercel closed the request. Please try fewer questions (5–10) or retry in a moment.";
+          "AI generation exceeded the 120-second safety limit. Please retry once; if it repeats, check the Gemini model and Vercel function logs.";
       }
 
       return jsonResponse({
