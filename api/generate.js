@@ -170,6 +170,10 @@ function buildGenerationPrompt(input) {
       ).join("\n")
     : "No specific subtopics selected";
 
+  const exclusionList = Array.isArray(input.excludeQuestions) && input.excludeQuestions.length
+    ? input.excludeQuestions.slice(-25).map((q, i) => `${i + 1}. ${clean(q).slice(0, 220)}`).join("\n")
+    : "None";
+
   return `
 ROLE:
 
@@ -196,6 +200,9 @@ ${subtopicList}
 
 NUMBER OF QUESTIONS:
 Exactly ${input.count}
+
+QUESTIONS ALREADY GENERATED IN THIS PAPER — DO NOT REPEAT:
+${exclusionList}
 
 DIFFICULTIES:
 ${input.difficulties.join(", ")}
@@ -427,7 +434,7 @@ async function callGemini(apiKey, model, prompt) {
             thinkingConfig: {
               thinkingLevel: model.includes("flash-lite") ? "minimal" : "low"
             },
-            maxOutputTokens: 12000
+            maxOutputTokens: 6000
           }
         })
       }
@@ -527,13 +534,12 @@ async function generateWithFallback(apiKey, prompt) {
 
   for (const model of models) {
     try {
-      console.log("Trying Gemini model:", model);
+      console.log("Trying Gemini model:", model, "promptChars:", prompt.length);
 
-      return await callGemini(
-        apiKey,
-        model,
-        prompt
-      );
+      const startedAt = Date.now();
+      const result = await callGemini(apiKey, model, prompt);
+      console.log("Gemini model succeeded:", model, "durationMs:", Date.now() - startedAt);
+      return result;
 
     } catch (error) {
       lastError = error;
