@@ -210,6 +210,41 @@ export default function QuestionBank() {
         @media(max-width:650px) { .qb-grid,.qb-options { grid-template-columns:1fr; } }
       `}</style>
 
+      <section className="qb-card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap", borderColor: driveStatus.error ? "#fecaca" : "#dbe7fb", background: "#fbfdff" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 11, display: "grid", placeItems: "center", background: driveStatus.connected ? "#eaf8f0" : "#edf3ff", color: driveStatus.connected ? "#16864f" : "#315ceb" }}>
+            {driveStatus.checking || driveStatus.syncing ? <RefreshCw size={19} /> : driveStatus.connected ? <CheckCircle2 size={20} /> : driveStatus.error ? <AlertCircle size={20} /> : <Cloud size={20} />}
+          </div>
+          <div>
+            <strong style={{ display: "block", color: "#172554", fontSize: 13 }}>
+              {driveStatus.checking ? "Checking Google Drive…" : driveStatus.syncing ? "Syncing Question Bank…" : driveStatus.connected ? "Google Drive Connected" : "Google Drive Not Connected"}
+            </strong>
+            <span style={{ display: "block", color: driveStatus.error ? "#b91c1c" : "#8492a6", fontSize: 10, marginTop: 4, lineHeight: 1.5 }}>
+              {driveStatus.error || (driveStatus.connected ? "Your Question Bank is stored in your Drive folder and syncs automatically." : "Connect your Google account to use Drive as cloud storage across devices.")}
+            </span>
+          </div>
+        </div>
+        <button className="qb-btn qb-btn-primary" disabled={driveStatus.checking || driveStatus.syncing} onClick={() => {
+          if (!driveStatus.connected) {
+            window.location.href = "/api/drive?action=connect";
+          } else {
+            setDriveStatus(current => ({ ...current, syncing: true, error: "" }));
+            fetch("/api/drive?action=sync", {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ questions })
+            }).then(async response => {
+              const result = await response.json();
+              if (!response.ok || !result.success) throw new Error(result.error || "Sync failed.");
+              setDriveStatus(current => ({ ...current, syncing: false, lastSync: result.updatedAt || new Date().toISOString() }));
+            }).catch(error => setDriveStatus(current => ({ ...current, syncing: false, error: error.message })));
+          }
+        }}>
+          {driveStatus.checking ? "Please wait" : driveStatus.connected ? <><RefreshCw size={14}/> Sync Now</> : <><Cloud size={14}/> Connect Google Drive</>}
+        </button>
+      </section>
+
       <div className="qb-grid">
         <div className="qb-card">
           <div style={{ color: "#8492a6", fontSize: 11, fontWeight: 750 }}>TOTAL QUESTIONS</div>
@@ -301,7 +336,7 @@ export default function QuestionBank() {
           </div>
         }
       </section>
-      <p style={{ color: "#94a3b8", fontSize: 10, lineHeight: 1.6, margin: 0 }}>Storage note: Questions are currently saved in this browser on this device. They are not yet synced to Google Drive or shared across devices. Export CSV regularly as a backup.</p>
+      <p style={{ color: "#94a3b8", fontSize: 10, lineHeight: 1.6, margin: 0 }}>Questions remain available as a local offline copy. When Google Drive is connected, changes sync automatically and the same bank can be opened on your other devices.</p>
     </div>
   );
 }
