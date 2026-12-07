@@ -12,6 +12,7 @@ import Curation from "./Curation.jsx";
 import LiveClasses from "./LiveClasses.jsx";
 import PlannerBooks from "./PlannerBooks.jsx";
 import TestSeries from "./TestSeries.jsx";
+import QuestionBank from "./QuestionBank.jsx";
 
 const menu = [
   { name: "Dashboard", icon: LayoutDashboard },
@@ -1002,6 +1003,8 @@ export default function TeacherDashboard() {
           <div style={{ marginTop: 24 }}>
             <Curation key="test-curation" mode="Test" />
           </div>
+        ) : active === "Question Bank" ? (
+          <div style={{ marginTop: 24 }}><QuestionBank /></div>
         ) : active === "Planner & Books" ? (
           <div style={{ marginTop: 24 }}><PlannerBooks /></div>
         ) : active === "Test Series" ? (
