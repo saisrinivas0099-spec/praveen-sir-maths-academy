@@ -101,15 +101,15 @@ async function readQuestions(token, folderId) {
   const file = await findDataFile(token, folderId);
   if (!file) return { questions: [], fileId: null, updatedAt: null };
   const result = await driveRequest(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, token);
-  return { questions: Array.isArray(result.questions) ? result.questions : [], fileId: file.id, updatedAt: result.updatedAt || file.modifiedTime || null };
+  return { questions: Array.isArray(result.questions) ? result.questions : [], deletedIds: Array.isArray(result.deletedIds) ? result.deletedIds : [], fileId: file.id, updatedAt: result.updatedAt || file.modifiedTime || null };
 }
 
-async function writeQuestions(token, folderId, questions) {
+async function writeQuestions(token, folderId, questions, deletedIds = []) {
   const existing = await findDataFile(token, folderId);
   const metadata = { name: DRIVE_FILE_NAME, mimeType: "application/json" };
   if (!existing) metadata.parents = [folderId];
   const boundary = "psma_drive_sync_boundary";
-  const payload = JSON.stringify({ schemaVersion: 1, academy: "Praveen Sir Maths Academy", updatedAt: new Date().toISOString(), questions }, null, 2);
+  const payload = JSON.stringify({ schemaVersion: 1, academy: "Praveen Sir Maths Academy", updatedAt: new Date().toISOString(), questions, deletedIds }, null, 2);
   const body = [
     `--${boundary}`,
     "Content-Type: application/json; charset=UTF-8",
@@ -225,7 +225,7 @@ export default {
         const body = await request.json();
         if (!Array.isArray(body.questions)) return json({ success: false, error: "Questions must be an array." }, 400);
         if (body.questions.length > 20000) return json({ success: false, error: "Question Bank limit exceeded (20,000)." }, 413);
-        const result = await writeQuestions(token, (env("GOOGLE_DRIVE_FOLDER_ID") || "1mKF6U-DHuEZcG2ks_7yhu-8YgDVCaWWV"), body.questions);
+        const result = await writeQuestions(token, (env("GOOGLE_DRIVE_FOLDER_ID") || "1mKF6U-DHuEZcG2ks_7yhu-8YgDVCaWWV"), body.questions, Array.isArray(body.deletedIds) ? body.deletedIds : []);
         const headers = auth.cookie ? { "Set-Cookie": cookie("psma_drive_token", auth.cookie, 31536000) } : {};
         return new Response(JSON.stringify({ success: true, ...result, totalQuestions: body.questions.length }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers } });
       }
