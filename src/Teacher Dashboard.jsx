@@ -11,7 +11,7 @@ import {
 import Curation from "./Curation.jsx";
 import LiveClasses from "./LiveClasses.jsx";
 import PlannerBooks from "./PlannerBooks.jsx";
-import TestSeries from "./Testseries.jsx";
+import TestSeries from "./TestSeries.jsx";
 
 const menu = [
   { name: "Dashboard", icon: LayoutDashboard },
