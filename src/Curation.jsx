@@ -1146,20 +1146,19 @@ export default function Curation({ mode = "DPP" }) {
         }
 
         .print-banner {
-          background:#102B50;
-          color:#fff;
-          border-bottom:5px solid #D9A441;
-          padding:22px 20px 18px;
-          margin-bottom:18px;
+          display:block;
+          margin:0 0 16px;
+          padding:12px 16px;
+          border-left:4px solid #D9A441;
+          border-radius:6px;
+          background:#f1f5fb;
+          color:#17345f;
+          font-size:13px;
+          font-weight:800;
+          line-height:1.6;
+          letter-spacing:.25px;
           -webkit-print-color-adjust:exact;
           print-color-adjust:exact;
-        }
-
-        .print-banner .academy-name {
-          color:#F5D78E;
-          font-size:10px;
-          font-weight:800;
-          letter-spacing:1.5px;
         }
 
         .answer-panel {
@@ -1257,40 +1256,20 @@ export default function Curation({ mode = "DPP" }) {
           }
 
           .print-banner {
-            display: block !important;
-            margin: 0 0 16px !important;
-            padding: 18px 20px !important;
-            border: 0 !important;
-            border-bottom: 5px solid #D9A441 !important;
-            border-radius: 10px !important;
-            background: linear-gradient(115deg,#10213f,#173f78,#2456a6) !important;
-            color: #ffffff !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-
-          .print-banner .academy-name {
-            display: block !important;
-            color: #F5D78E !important;
-            font-size: 8pt !important;
-            font-weight: 800 !important;
-            letter-spacing: 1.6px !important;
-            margin-bottom: 6px !important;
-          }
-
-          .print-banner h2 {
-            margin: 0 !important;
-            color: #ffffff !important;
-            font-size: 19pt !important;
-            line-height: 1.25 !important;
-            letter-spacing: .2px !important;
-          }
-
-          .print-banner p {
-            margin: 7px 0 0 !important;
-            color: #e7efff !important;
-            font-size: 8.5pt !important;
-            line-height: 1.5 !important;
+            display:block !important;
+            margin:0 0 14px !important;
+            padding:9px 12px !important;
+            border:0 !important;
+            border-left:4px solid #c79a3b !important;
+            border-radius:5px !important;
+            background:#f1f5fb !important;
+            color:#17345f !important;
+            font-size:11pt !important;
+            font-weight:800 !important;
+            line-height:1.55 !important;
+            letter-spacing:.2px !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
           }
 
           .question-card .question-text {
@@ -1388,13 +1367,31 @@ export default function Curation({ mode = "DPP" }) {
           }
 
           .katex-display {
-            overflow: visible !important;
-            margin: 4px 0 !important;
-            padding: 1px 0 !important;
+            display:block !important;
+            width:100% !important;
+            overflow:visible !important;
+            margin:7px 0 !important;
+            padding:3px 0 !important;
+            text-align:center !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+
+          .katex-display > .katex {
+            display:inline-block !important;
+            max-width:100% !important;
+            white-space:normal !important;
+            text-align:initial !important;
           }
 
           .katex {
-            font-size: 1em !important;
+            font-size:1.04em !important;
+            line-height:1.35 !important;
+          }
+
+          .math-text {
+            overflow-wrap:normal !important;
+            word-break:normal !important;
           }
 
           .math-text,
@@ -1456,9 +1453,10 @@ export default function Curation({ mode = "DPP" }) {
             border-radius: 8px !important;
             background: linear-gradient(135deg,#fffdf7 0%,#fff8e9 100%) !important;
             color: #243653 !important;
-            white-space: normal !important;
-            font-size: 9.7pt !important;
-            line-height: 1.75 !important;
+            white-space: pre-wrap !important;
+            overflow-wrap: anywhere !important;
+            font-size: 10pt !important;
+            line-height: 1.8 !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
@@ -1473,12 +1471,18 @@ export default function Curation({ mode = "DPP" }) {
           }
 
           .solution-content .katex-display {
-            margin: 3px 0 !important;
-            text-align: center !important;
+            display:block !important;
+            margin:6px 0 !important;
+            padding:2px 0 !important;
+            text-align:center !important;
           }
 
           .solution-content .katex {
-            font-size: 1em !important;
+            font-size:1.04em !important;
+          }
+
+          .solution-content .math-text > div:empty {
+            display:none !important;
           }
 
           .answer-panel {
@@ -2363,9 +2367,7 @@ export default function Curation({ mode = "DPP" }) {
           {/* Preview banner: hidden in PDF */}
 
           <div className="print-banner">
-            <div className="academy-name">PRAVEEN SIR MATHS ACADEMY</div>
-            <h2>{paperTitle || title || "Mathematics Practice Paper"}</h2>
-            <p>{examName} · {subject} · {selectedChapters.join(", ") || "Mathematics"}</p>
+            {selectedChapters.join("  ·  ")}
           </div>
 
           {questions.map((q, i) => (
