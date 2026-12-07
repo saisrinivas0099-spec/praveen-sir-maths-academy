@@ -982,11 +982,6 @@ export default function Curation({ mode = "DPP" }) {
       setError("ముందుగా PDF file select చేయండి.");
       return;
     }
-    if (!questions.length) {
-      setError("Upload చేయడానికి questions లేవు.");
-      return;
-    }
-
     setDriveUploading(true);
     setError("");
     setNotice("");
@@ -1009,10 +1004,10 @@ export default function Curation({ mode = "DPP" }) {
           fileBase64,
           date: new Date().toISOString().slice(0, 10),
           exam: examName,
-          chapterTopic: selectedChapters.join(", "),
-          difficulty: selectedDifficulties.join(", "),
+          chapterTopic: selectedChapters.length ? selectedChapters.join(", ") : "General PDF",
+          difficulty: selectedDifficulties.length ? selectedDifficulties.join(", ") : "Not specified",
           questions: questions.length,
-          qcStatus: "Passed"
+          qcStatus: questions.length ? "Passed" : "Not applicable"
         })
       });
 
@@ -2458,7 +2453,7 @@ export default function Curation({ mode = "DPP" }) {
                 className="primary"
                 style={{ width: "100%", background: "#166534" }}
                 onClick={uploadPdfToDrive}
-                disabled={driveUploading || !driveFile || !questions.length}
+                disabled={driveUploading || !driveFile}
               >
                 {driveUploading ? "Uploading..." : "Upload PDF + Update Master Sheet"}
               </button>
