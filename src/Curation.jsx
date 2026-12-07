@@ -1542,6 +1542,208 @@ export default function Curation({ mode = "DPP" }) {
           }
         }
 
+
+        /* ==========================================
+           PREMIUM PDF OVERRIDES — NAVY & GOLD
+        ========================================== */
+        @media print {
+          html, body, #root {
+            width:100% !important;
+            min-height:0 !important;
+            margin:0 !important;
+            padding:0 !important;
+            background:#ffffff !important;
+          }
+
+          /* Print only the generated paper, never the app interface. */
+          body * {
+            visibility:hidden !important;
+          }
+          .print-paper,
+          .print-paper * {
+            visibility:visible !important;
+          }
+          .print-paper {
+            position:absolute !important;
+            inset:0 auto auto 0 !important;
+            width:100% !important;
+            max-width:none !important;
+            margin:0 !important;
+            padding:0 !important;
+            border:0 !important;
+            border-radius:0 !important;
+            box-shadow:none !important;
+            background:#ffffff !important;
+          }
+          .print-paper .no-print,
+          .print-paper .final-footer {
+            display:none !important;
+          }
+
+          .print-banner {
+            display:block !important;
+            margin:0 0 16px !important;
+            padding:10px 14px !important;
+            border:1px solid #d7bd82 !important;
+            border-left:5px solid #b58a3b !important;
+            border-radius:7px !important;
+            background:#f5f1e7 !important;
+            color:#142b49 !important;
+            font-family:Arial,Helvetica,sans-serif !important;
+            font-size:11pt !important;
+            font-weight:800 !important;
+            line-height:1.55 !important;
+            letter-spacing:.25px !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+          }
+
+          .question-card {
+            margin:0 0 13px !important;
+            padding:12px 14px !important;
+            border:1px solid #dce3ec !important;
+            border-left:4px solid #173653 !important;
+            border-radius:7px !important;
+            background:#ffffff !important;
+            color:#172638 !important;
+            box-shadow:none !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+          .question-card > div:first-child strong {
+            padding:3px 8px !important;
+            border-radius:4px !important;
+            background:#eaf0f5 !important;
+            color:#173653 !important;
+            font-size:10pt !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+          }
+          .question-text,
+          .question-card .math-text {
+            color:#172638 !important;
+            font-size:10.5pt !important;
+            line-height:1.72 !important;
+          }
+
+          .options-grid {
+            gap:7px 10px !important;
+            margin-top:10px !important;
+            color:#243b53 !important;
+          }
+          .options-grid > div {
+            padding:6px 9px !important;
+            border:1px solid #d8e1eb !important;
+            border-radius:5px !important;
+            background:#f4f7fa !important;
+            color:#243b53 !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+          }
+
+          .answer-panel {
+            margin-top:11px !important;
+            padding:11px 13px !important;
+            border:1px solid #dce3ec !important;
+            border-left:4px solid #b58a3b !important;
+            border-radius:7px !important;
+            background:#faf8f2 !important;
+            color:#26384b !important;
+            line-height:1.7 !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+          .answer-heading {
+            margin:0 0 8px !important;
+            padding:6px 9px !important;
+            border-radius:4px !important;
+            background:#eaf1ed !important;
+            color:#24513d !important;
+            font-weight:800 !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+          }
+          .solution-heading {
+            margin:8px 0 5px !important;
+            padding:5px 9px !important;
+            border-radius:4px !important;
+            background:#f1eadb !important;
+            color:#795b27 !important;
+            font-weight:800 !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+          }
+          .solution-content {
+            margin-top:5px !important;
+            padding:10px 12px !important;
+            border:1px solid #e5ddca !important;
+            border-radius:5px !important;
+            background:#fffdf8 !important;
+            color:#26384b !important;
+            font-size:10pt !important;
+            line-height:1.8 !important;
+            white-space:pre-wrap !important;
+            overflow-wrap:anywhere !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+          }
+          .solution-content .math-text > div {
+            margin:5px 0 !important;
+            line-height:1.75 !important;
+            break-inside:avoid !important;
+            page-break-inside:avoid !important;
+          }
+          .solution-content .katex,
+          .solution-content .katex * {
+            color:#26384b !important;
+          }
+          .final-answer {
+            margin-top:8px !important;
+            padding:7px 10px !important;
+            border:1px solid #c5d8ca !important;
+            border-radius:5px !important;
+            background:#edf5ef !important;
+            color:#24513d !important;
+            font-weight:800 !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+          }
+
+          .answer-key {
+            margin-top:0 !important;
+            padding:14px 15px !important;
+            border:1px solid #dce3ec !important;
+            border-top:4px solid #173653 !important;
+            border-radius:6px !important;
+            background:#f7f9fb !important;
+            break-before:page !important;
+            page-break-before:always !important;
+            -webkit-print-color-adjust:exact !important;
+            print-color-adjust:exact !important;
+          }
+          .answer-key h3 {
+            color:#173653 !important;
+            font-size:12pt !important;
+            letter-spacing:.7px !important;
+          }
+          .answer-key-grid {
+            color:#243b53 !important;
+            font-size:10pt !important;
+          }
+
+          .katex-display {
+            max-width:100% !important;
+            overflow:visible !important;
+            margin:7px 0 !important;
+            text-align:center !important;
+          }
+          .katex {
+            font-size:1.04em !important;
+          }
+        }
+
       `}</style>
 
       {/* HEADER */}
