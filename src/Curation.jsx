@@ -1231,7 +1231,7 @@ export default function Curation({ mode = "DPP" }) {
         @media print {
           @page {
             size: A4 portrait;
-            margin: 16mm 17mm;
+            margin: 13mm 14mm;
             @bottom-center {
               content: counter(page);
               color: #9ca3af;
@@ -1252,9 +1252,43 @@ export default function Curation({ mode = "DPP" }) {
           }
 
           .no-print,
-          .print-banner,
           .final-footer {
             display: none !important;
+          }
+
+          .print-banner {
+            display: block !important;
+            margin: 0 0 16px !important;
+            padding: 18px 20px !important;
+            border: 0 !important;
+            border-bottom: 5px solid #D9A441 !important;
+            border-radius: 10px !important;
+            background: linear-gradient(115deg,#10213f,#173f78,#2456a6) !important;
+            color: #ffffff !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+          .print-banner .academy-name {
+            display: block !important;
+            color: #F5D78E !important;
+            font-size: 8pt !important;
+            font-weight: 800 !important;
+            letter-spacing: 1.6px !important;
+            margin-bottom: 6px !important;
+          }
+
+          .print-banner h2 {
+            margin: 0 !important;
+            color: #ffffff !important;
+            font-size: 19pt !important;
+            line-height: 1.25 !important;
+          }
+
+          .print-banner p {
+            margin: 5px 0 0 !important;
+            color: #dbeafe !important;
+            font-size: 8.5pt !important;
           }
 
           .curation-page {
@@ -1278,12 +1312,13 @@ export default function Curation({ mode = "DPP" }) {
           .question-card {
             display: block !important;
             width: 100% !important;
-            margin: 0 0 13px !important;
-            padding: 0 0 11px !important;
-            border: 0 !important;
-            border-bottom: 1px solid #e5e7eb !important;
-            border-radius: 0 !important;
-            background: #fff !important;
+            margin: 0 0 12px !important;
+            padding: 11px 13px 12px !important;
+            border: 1px solid #dbe5f2 !important;
+            border-left: 3px solid #315ceb !important;
+            border-bottom: 2px solid #e8eef7 !important;
+            border-radius: 8px !important;
+            background: #ffffff !important;
             color: #111827 !important;
             break-inside: avoid !important;
             page-break-inside: avoid !important;
@@ -1346,12 +1381,12 @@ export default function Curation({ mode = "DPP" }) {
 
           .answer-panel {
             margin: 10px 0 0 !important;
-            padding: 10px 12px !important;
-            border: 1px solid #c7d2fe !important;
-            border-left: 4px solid #4f46e5 !important;
-            border-radius: 7px !important;
-            background: #f5f3ff !important;
-            color: #312e81 !important;
+            padding: 11px 13px !important;
+            border: 1px solid #d8e3f2 !important;
+            border-left: 4px solid #315ceb !important;
+            border-radius: 8px !important;
+            background: #f5f8ff !important;
+            color: #243b63 !important;
             font-size: 9.5pt !important;
             line-height: 1.65 !important;
             break-inside: avoid !important;
@@ -1390,12 +1425,15 @@ export default function Curation({ mode = "DPP" }) {
           }
 
           .solution-content {
-            margin-top: 3px !important;
-            padding: 7px 9px !important;
-            border-left: 3px solid #f59e0b !important;
-            background: #fff7ed !important;
-            color: #7c2d12 !important;
+            margin-top: 4px !important;
+            padding: 9px 11px !important;
+            border: 1px solid #f1dfb8 !important;
+            border-left: 3px solid #D9A441 !important;
+            border-radius: 6px !important;
+            background: #fffaf0 !important;
+            color: #293b59 !important;
             white-space: pre-wrap !important;
+            line-height: 1.85 !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
@@ -2278,7 +2316,9 @@ export default function Curation({ mode = "DPP" }) {
           {/* Preview banner: hidden in PDF */}
 
           <div className="print-banner">
-            <h2>{selectedChapters.join(", ") || "Mathematics"}</h2>
+            <div className="academy-name">PRAVEEN SIR MATHS ACADEMY</div>
+            <h2>{paperTitle || title || "Mathematics Practice Paper"}</h2>
+            <p>{examName} · {subject} · {selectedChapters.join(", ") || "Mathematics"}</p>
           </div>
 
           {questions.map((q, i) => (
