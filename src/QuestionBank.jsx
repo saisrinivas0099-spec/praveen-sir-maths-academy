@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Plus, Search, Copy, Download, Trash2, Pencil, X, Save, BookOpen, Hash } from "lucide-react";
+import { Plus, Search, Copy, Download, Trash2, Pencil, X, Save, BookOpen, Hash, Cloud, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
 
 const STORAGE_KEY = "psma_question_bank_v1";
 const emptyForm = {
@@ -45,10 +45,70 @@ export default function QuestionBank() {
   const [examFilter, setExamFilter] = useState("All");
   const [difficultyFilter, setDifficultyFilter] = useState("All");
   const [notice, setNotice] = useState("");
+  const [driveStatus, setDriveStatus] = useState({ checking: true, connected: false, syncing: false, error: "" });
+  const [cloudReady, setCloudReady] = useState(false);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(questions));
   }, [questions]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadCloudBank() {
+      try {
+        const statusResponse = await fetch("/api/drive?action=status", { credentials: "include" });
+        const status = await statusResponse.json();
+        if (!active) return;
+        if (!status.connected) {
+          setDriveStatus({ checking: false, connected: false, syncing: false, error: status.error || "" });
+          setCloudReady(true);
+          return;
+        }
+        const pullResponse = await fetch("/api/drive?action=pull", { credentials: "include" });
+        const cloud = await pullResponse.json();
+        if (!pullResponse.ok || !cloud.success) throw new Error(cloud.error || "Could not load Google Drive Question Bank.");
+        const merged = new Map();
+        [...(cloud.questions || []), ...readQuestions()].forEach(item => {
+          if (!item || !item.id) return;
+          const oldItem = merged.get(item.id);
+          const itemTime = new Date(item.updatedAt || item.createdAt || 0).getTime();
+          const oldTime = oldItem ? new Date(oldItem.updatedAt || oldItem.createdAt || 0).getTime() : -1;
+          if (!oldItem || itemTime >= oldTime) merged.set(item.id, item);
+        });
+        if (!active) return;
+        setQuestions([...merged.values()]);
+        setDriveStatus({ checking: false, connected: true, syncing: false, error: "", lastSync: cloud.updatedAt || "" });
+        setCloudReady(true);
+      } catch (error) {
+        if (!active) return;
+        setDriveStatus(current => ({ ...current, checking: false, syncing: false, error: error.message || "Google Drive connection failed." }));
+        setCloudReady(true);
+      }
+    }
+    loadCloudBank();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!cloudReady || !driveStatus.connected) return;
+    const timer = setTimeout(async () => {
+      setDriveStatus(current => ({ ...current, syncing: true, error: "" }));
+      try {
+        const response = await fetch("/api/drive?action=sync", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ questions })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || "Google Drive sync failed.");
+        setDriveStatus(current => ({ ...current, syncing: false, error: "", lastSync: result.updatedAt || new Date().toISOString() }));
+      } catch (error) {
+        setDriveStatus(current => ({ ...current, syncing: false, error: error.message || "Google Drive sync failed." }));
+      }
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [questions, cloudReady, driveStatus.connected]);
 
   const exams = useMemo(() => ["All", ...new Set(questions.map(q => q.exam).filter(Boolean))], [questions]);
   const filtered = useMemo(() => questions.filter(q => {
