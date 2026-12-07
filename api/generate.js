@@ -218,6 +218,14 @@ ${input.includeSolutions === false ? "No" : "Yes"}
 - If subtopics are selected, use only those subtopics.
 - Never invent chapter or topic names.
 - Use exact selected names in output.
+- For every question, the chapter field MUST exactly equal one chapter
+  listed above.
+- For every question, the topic field MUST exactly equal one topic
+  listed above for that same chapter. Never invent, abbreviate,
+  paraphrase or rename a topic.
+- If selected topics are listed, copy the topic name verbatim.
+- If selected subtopics are listed, copy the matching subtopic name
+  verbatim and keep its exact chapter-topic relationship.
 - Distribute questions across selected topics.
 - Avoid unrelated concepts.
 
@@ -610,6 +618,29 @@ function validateQuestions(data, input) {
 
   const isMCQ = input.questionType === "MCQ";
 
+  // Resolve AI-generated labels to the exact syllabus labels selected
+  // by the user. This handles harmless wording/capitalization variations
+  // without allowing questions from an unselected chapter or topic.
+  function resolveSelectedLabel(value, allowedValues) {
+    const candidate = normalize(value);
+    if (!candidate) return null;
+
+    const exact = allowedValues.find(x =>
+      normalize(x) === candidate
+    );
+    if (exact) return exact;
+
+    const partial = allowedValues.filter(x => {
+      const allowed = normalize(x);
+      return allowed && (
+        allowed.includes(candidate) ||
+        candidate.includes(allowed)
+      );
+    });
+
+    return partial.length === 1 ? partial[0] : null;
+  }
+
   return data.questions.map((item, index) => {
     const question = clean(item.question);
     const answer = clean(item.answer);
@@ -619,10 +650,40 @@ function validateQuestions(data, input) {
       ? item.options.map(clean)
       : [];
 
-    const chapter = clean(item.chapter);
-    const topic = clean(item.topic);
-    const subtopic = clean(item.subtopic);
+    const rawChapter = clean(item.chapter);
+    const rawTopic = clean(item.topic);
+    const rawSubtopic = clean(item.subtopic);
     const difficulty = clean(item.difficulty);
+
+    const chapter = resolveSelectedLabel(
+      rawChapter,
+      input.chapters
+    ) || rawChapter;
+
+    const chapterTopics = input.topics
+      .filter(x => normalize(x.chapter) === normalize(chapter))
+      .map(x => x.topic);
+
+    let topic = rawTopic;
+    if (chapterTopics.length) {
+      topic = resolveSelectedLabel(rawTopic, chapterTopics) ||
+        (chapterTopics.length === 1 ? chapterTopics[0] : rawTopic);
+    }
+
+    const chapterTopicSubtopics = input.subtopics
+      .filter(x =>
+        normalize(x.chapter) === normalize(chapter) &&
+        normalize(x.topic) === normalize(topic)
+      )
+      .map(x => x.subtopic);
+
+    let subtopic = rawSubtopic;
+    if (chapterTopicSubtopics.length) {
+      subtopic = resolveSelectedLabel(rawSubtopic, chapterTopicSubtopics) ||
+        (chapterTopicSubtopics.length === 1
+          ? chapterTopicSubtopics[0]
+          : rawSubtopic);
+    }
 
     const number = index + 1;
 
@@ -707,7 +768,7 @@ function validateQuestions(data, input) {
 
       if (!validTopic) {
         throw new Error(
-          `Question ${number} is outside selected topics.`
+          `Question ${number} is outside selected topics. AI returned "${rawTopic}" for chapter "${rawChapter}". Selected topics: ${input.topics.filter(x => normalize(x.chapter) === normalize(chapter)).map(x => x.topic).join(", ")}.`
         );
       }
     }
