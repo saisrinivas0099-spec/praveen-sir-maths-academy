@@ -2019,22 +2019,15 @@ export default function Curation({ mode = "DPP" }) {
             line-height:1.35 !important;
           }
 
-          /* Four elegant L-shaped corner rules — not a full box border. */
+          /* Thin complete rectangular frame around every A4 page. */
           .print-paper::before {
             content:"";
             position:fixed;
             inset:4mm;
-            border:0 !important;
-            outline:0 !important;
-            background:
-              linear-gradient(#9aa9b8,#9aa9b8) left top / 18mm .75pt no-repeat,
-              linear-gradient(#9aa9b8,#9aa9b8) left top / .75pt 18mm no-repeat,
-              linear-gradient(#9aa9b8,#9aa9b8) right top / 18mm .75pt no-repeat,
-              linear-gradient(#9aa9b8,#9aa9b8) right top / .75pt 18mm no-repeat,
-              linear-gradient(#9aa9b8,#9aa9b8) left bottom / 18mm .75pt no-repeat,
-              linear-gradient(#9aa9b8,#9aa9b8) left bottom / .75pt 18mm no-repeat,
-              linear-gradient(#9aa9b8,#9aa9b8) right bottom / 18mm .75pt no-repeat,
-              linear-gradient(#9aa9b8,#9aa9b8) right bottom / .75pt 18mm no-repeat;
+            border:0.8pt solid #8798aa !important;
+            outline:0.35pt solid #d9e0e7 !important;
+            outline-offset:1.2mm;
+            background:transparent !important;
             pointer-events:none;
             z-index:99999;
           }
