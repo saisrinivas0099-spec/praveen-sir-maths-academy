@@ -281,7 +281,11 @@ For MCQ:
 
 - Exactly four options.
 - Exactly one correct option.
-- No duplicate options.
+- No duplicate options, including mathematically equivalent forms.
+- All four options must be genuinely different values/expressions.
+- Before finalizing each MCQ, compare every pair of options after simplifying
+  expressions and calculating numerical values where possible.
+- Do not repeat the correct answer in another format (for example 1/2 and 0.5).
 - All distractors must be meaningful.
 - Distractors should reflect common student errors.
 - Avoid absurd options.
@@ -895,19 +899,52 @@ export default {
         }, 400);
       }
 
-      // STEP 1: SINGLE AI GENERATION + SELF-CHECK
+      // STEP 1: Generate and validate. If MCQ options are duplicated,
+      // ask the model once more for a fresh, fully checked paper.
       const prompt = buildGenerationPrompt(input);
 
-      const generated = await generateWithFallback(
+      let generated = await generateWithFallback(
         apiKey,
         prompt
       );
 
-      // STEP 2: SERVER-SIDE VALIDATION
-      const finalQuestions = validateQuestions(
-        generated,
-        input
-      );
+      let finalQuestions;
+
+      try {
+        finalQuestions = validateQuestions(generated, input);
+      } catch (validationError) {
+        const duplicateOptions =
+          /has duplicate options/i.test(validationError.message || "");
+
+        if (!duplicateOptions || input.questionType !== "MCQ") {
+          throw validationError;
+        }
+
+        console.warn(
+          "Duplicate MCQ options detected. Retrying generation once."
+        );
+
+        const retryPrompt = prompt + `
+
+IMPORTANT CORRECTION — PREVIOUS OUTPUT FAILED VALIDATION:
+At least one question contained duplicate or equivalent answer options.
+Generate a completely fresh paper of exactly ${input.count} questions.
+For EVERY MCQ, ensure all four options are distinct in meaning and value.
+Check equivalent forms such as fractions, decimals, signs, and simplified
+expressions. Recalculate the correct answer and solution after checking
+the options. Never copy an option twice. Return JSON only.
+`;
+
+        generated = await generateWithFallback(
+          apiKey,
+          retryPrompt
+        );
+
+        // The second result must pass every original validation rule.
+        finalQuestions = validateQuestions(generated, input);
+      }
+
+      // STEP 2: SERVER-SIDE VALIDATION COMPLETED
 
       const title =
         clean(generated.paperTitle) ||
