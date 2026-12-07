@@ -182,5 +182,6 @@ export default function TestSeries() {
       </>}
       <footer style={{ textAlign: "center", color: "#a0aabd", fontSize: 11, padding: "25px 0 5px" }}>© Praveen Sir Maths Academy · Test Series</footer>
     </div>
+  </div>
   );
 }
