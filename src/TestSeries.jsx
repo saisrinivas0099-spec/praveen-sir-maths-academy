@@ -114,7 +114,8 @@ export default function TestSeries() {
   const field = { width: "100%", padding: "11px 12px", border: "1px solid #dce3ee", borderRadius: 9, outlineColor: "#315ceb", background: "#fff", color: "#172554", fontSize: 14, boxSizing: "border-box" };
   const label = { display: "block", fontSize: 12, fontWeight: 800, color: "#53627a", marginBottom: 6 };
 
-  return (\n    <div style={{ minHeight: "100vh", background: "#f4f7fc", color: "#172554", padding: "22px 16px", fontFamily: "Inter,Arial,sans-serif" }}>
+  return (
+    <div style={{ minHeight: "100vh", background: "#f4f7fc", color: "#172554", padding: "22px 16px", fontFamily: "Inter,Arial,sans-serif" }}>
     <style>{`
       .ts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
       .ts-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
