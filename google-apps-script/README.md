@@ -16,3 +16,12 @@ The script is preconfigured with the Drive folder ID and spreadsheet ID supplied
 ## Security
 
 The access token is a shared secret. Do not commit it to GitHub. The website integration should keep it in a server-side Vercel Environment Variable and call the Apps Script URL from a Vercel API route. The Apps Script deployment URL and token are required before live uploads can be enabled.
+
+## Vercel environment variables
+
+After deploying the Apps Script Web App, add these two variables in **Vercel → Project → Settings → Environment Variables**, for Production (and Preview if needed):
+
+- `GOOGLE_APPS_SCRIPT_URL`: the deployed Web App URL ending in `/exec`
+- `GOOGLE_APPS_SCRIPT_TOKEN`: the same private value configured as `CONFIG.ACCESS_TOKEN` in Apps Script
+
+Redeploy after adding the variables. The server endpoint is `POST /api/drive-upload`. It accepts JSON with `fileName`, `fileBase64`, and optional `date`, `exam`, `chapterTopic`, `difficulty`, `questions`, and `qcStatus`. The token is added server-side and is never sent to the browser.
