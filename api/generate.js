@@ -8,8 +8,8 @@ export const maxDuration = 300;
 // One normal generation call.
 // Second model is attempted only if the first model fails.
 const MODELS = [
-  process.env.GEMINI_MODEL || "gemini-3.8-flash",
-  process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite"
+  process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+  process.env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash"
 ];
 
 // ======================================================
@@ -387,12 +387,11 @@ Return ONLY valid JSON matching the required schema.
 async function callGemini(apiKey, model, prompt) {
   const controller = new AbortController();
 
-  // Vercel is configured for a 300-second function duration.
-  // Allow Gemini up to 120 seconds so normal 5–10 question papers
-  // with worked solutions are not aborted prematurely.
+  // Leave enough time for a second model attempt within Vercel's
+  // configured 300-second function duration.
   const timeout = setTimeout(() => {
     controller.abort();
-  }, 120000);
+  }, 105000);
 
   try {
     const response = await fetch(
@@ -424,7 +423,11 @@ async function callGemini(apiKey, model, prompt) {
             responseMimeType: "application/json",
             responseJsonSchema: GENERATION_SCHEMA,
             temperature: 0.15,
-            maxOutputTokens: 16000
+            // Keep reasoning efficient for question-paper generation.
+            thinkingConfig: {
+              thinkingLevel: model.includes("flash-lite") ? "minimal" : "low"
+            },
+            maxOutputTokens: 12000
           }
         })
       }
@@ -542,11 +545,13 @@ async function generateWithFallback(apiKey, prompt) {
         error.message
       );
 
-      // Try fallback only for temporary or model-specific errors.
+      // Try the configured fallback for quota, availability,
+      // model-specific errors, and a per-model timeout.
       if (
         error.status === 429 ||
         error.status === 503 ||
-        error.status === 404
+        error.status === 404 ||
+        error.name === "AbortError"
       ) {
         continue;
       }
@@ -998,7 +1003,7 @@ the options. Never copy an option twice. Return JSON only.
 
       if (error.name === "AbortError") {
         message =
-          "AI generation exceeded the 120-second safety limit. Please retry once; if it repeats, check the Gemini model and Vercel function logs.";
+          "Gemini generation timed out on the primary and fallback models. Please try 5 questions first; if it repeats, check the Gemini model and Vercel function logs.";
       }
 
       return jsonResponse({
