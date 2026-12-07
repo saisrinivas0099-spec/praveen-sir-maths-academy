@@ -560,6 +560,14 @@ async function generateWithFallback(apiKey, prompt) {
     }
   }
 
+  if (lastError?.name === "AbortError") {
+    const timeoutError = new Error(
+      "Gemini generation timed out on both configured models. Please try 5 questions first; if it repeats, check Vercel Function Logs."
+    );
+    timeoutError.status = 504;
+    throw timeoutError;
+  }
+
   const error = new Error(
     lastError?.message ||
     "Gemini Free API quota exceeded or all configured models are unavailable."
