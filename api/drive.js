@@ -24,20 +24,19 @@ function fromB64url(value) {
   const binary = atob(padded);
   return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
-function keyBytes() {
-  const hex = env("GOOGLE_TOKEN_ENCRYPTION_KEY");
-  if (!/^[a-fA-F0-9]{64}$/.test(hex)) throw new Error("GOOGLE_TOKEN_ENCRYPTION_KEY must be a 64-character hexadecimal key.");
-  return Uint8Array.from(hex.match(/.{2}/g), x => parseInt(x, 16));
+async function encryptionKey() {
+  const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env("GOOGLE_CLIENT_SECRET") + "|PraveenSirMathsAcademy|DriveToken|v1"));
+  return crypto.subtle.importKey("raw", material, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 async function encrypt(value) {
-  const key = await crypto.subtle.importKey("raw", keyBytes(), "AES-GCM", false, ["encrypt"]);
+  const key = await encryptionKey();
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
   return b64url(new Uint8Array([...iv, ...new Uint8Array(cipher)]));
 }
 async function decrypt(value) {
   const bytes = fromB64url(value);
-  const key = await crypto.subtle.importKey("raw", keyBytes(), "AES-GCM", false, ["decrypt"]);
+  const key = await encryptionKey();
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(0, 12) }, key, bytes.slice(12));
   return new TextDecoder().decode(plain);
 }
@@ -51,7 +50,7 @@ function redirect(url, headers = {}) {
   return new Response(null, { status: 302, headers: { Location: url, ...headers } });
 }
 function requiredConfig() {
-  const missing = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_TOKEN_ENCRYPTION_KEY", "GOOGLE_DRIVE_FOLDER_ID"].filter(k => !env(k));
+  const missing = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"].filter(k => !env(k));
   return missing;
 }
 
@@ -108,6 +107,7 @@ async function readQuestions(token, folderId) {
 async function writeQuestions(token, folderId, questions) {
   const existing = await findDataFile(token, folderId);
   const metadata = { name: DRIVE_FILE_NAME, mimeType: "application/json" };
+  if (!existing) metadata.parents = [folderId];
   const boundary = "psma_drive_sync_boundary";
   const payload = JSON.stringify({ schemaVersion: 1, academy: "Praveen Sir Maths Academy", updatedAt: new Date().toISOString(), questions }, null, 2);
   const body = [
@@ -214,7 +214,7 @@ export default {
       if (action === "pull") {
         const auth = await accessToken(request);
         const token = typeof auth === "string" ? auth : auth.accessToken;
-        const data = await readQuestions(token, env("GOOGLE_DRIVE_FOLDER_ID"));
+        const data = await readQuestions(token, (env("GOOGLE_DRIVE_FOLDER_ID") || "1mKF6U-DHuEZcG2ks_7yhu-8YgDVCaWWV"));
         const headers = auth.cookie ? { "Set-Cookie": cookie("psma_drive_token", auth.cookie, 31536000) } : {};
         return new Response(JSON.stringify({ success: true, ...data }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers } });
       }
@@ -225,7 +225,7 @@ export default {
         const body = await request.json();
         if (!Array.isArray(body.questions)) return json({ success: false, error: "Questions must be an array." }, 400);
         if (body.questions.length > 20000) return json({ success: false, error: "Question Bank limit exceeded (20,000)." }, 413);
-        const result = await writeQuestions(token, env("GOOGLE_DRIVE_FOLDER_ID"), body.questions);
+        const result = await writeQuestions(token, (env("GOOGLE_DRIVE_FOLDER_ID") || "1mKF6U-DHuEZcG2ks_7yhu-8YgDVCaWWV"), body.questions);
         const headers = auth.cookie ? { "Set-Cookie": cookie("psma_drive_token", auth.cookie, 31536000) } : {};
         return new Response(JSON.stringify({ success: true, ...result, totalQuestions: body.questions.length }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers } });
       }
