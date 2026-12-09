@@ -1275,17 +1275,12 @@ export default function Curation({ mode = "DPP" }) {
         }
 
         /* ==========================================
-           CLEAN A4 PDF
+           CLEAN, CONSISTENT A4 PRINT LAYOUT
         ========================================== */
         @media print {
           @page {
             size: A4 portrait;
-            margin: 13mm 14mm;
-            @bottom-center {
-              content: counter(page);
-              color: #9ca3af;
-              font: 8pt Arial, sans-serif;
-            }
+            margin: 14mm 15mm;
           }
 
           html, body {
@@ -1293,55 +1288,20 @@ export default function Curation({ mode = "DPP" }) {
             padding: 0 !important;
             width: 100% !important;
             background: #fff !important;
-            color: #111827 !important;
-            font-family: Arial, Helvetica, sans-serif !important;
+            color: #172638 !important;
+            font-family: Georgia, "Times New Roman", serif !important;
             font-size: 10.5pt !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
 
           .no-print,
-          .final-footer {
+          .final-footer,
+          .print-brand,
+          .print-document-title,
+          .print-meta,
+          .print-student-line {
             display: none !important;
-          }
-
-          .print-banner {
-            display:block !important;
-            margin:0 0 14px !important;
-            padding:9px 12px !important;
-            border:0 !important;
-            border-left:4px solid #c79a3b !important;
-            border-radius:5px !important;
-            background:#f1f5fb !important;
-            color:#17345f !important;
-            font-size:11pt !important;
-            font-weight:800 !important;
-            line-height:1.55 !important;
-            letter-spacing:.2px !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-
-          .question-card .question-text {
-            color: #142b4c !important;
-            font-size: 10.5pt !important;
-            line-height: 1.75 !important;
-          }
-
-          .question-card > div:first-child strong {
-            display: inline-block !important;
-            padding: 3px 8px !important;
-            border-radius: 5px !important;
-            background: #eaf1ff !important;
-            color: #17458a !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-
-          .print-banner p {
-            margin: 5px 0 0 !important;
-            color: #dbeafe !important;
-            font-size: 8.5pt !important;
           }
 
           .curation-page {
@@ -1352,6 +1312,7 @@ export default function Curation({ mode = "DPP" }) {
 
           .print-paper {
             display: block !important;
+            position: relative !important;
             width: 100% !important;
             max-width: none !important;
             margin: 0 !important;
@@ -1360,779 +1321,188 @@ export default function Curation({ mode = "DPP" }) {
             border-radius: 0 !important;
             box-shadow: none !important;
             background: #fff !important;
+            color: #172638 !important;
+            font-family: Georgia, "Times New Roman", serif !important;
+            font-size: 10.5pt !important;
+            line-height: 1.62 !important;
+          }
+
+          /* Four small L-shaped corner marks on every printed page. */
+          .print-paper::before {
+            content: "";
+            position: fixed;
+            inset: 3mm;
+            pointer-events: none;
+            z-index: 99999;
+            background:
+              linear-gradient(#8798aa,#8798aa) left top / 12mm .55pt no-repeat,
+              linear-gradient(#8798aa,#8798aa) left top / .55pt 12mm no-repeat,
+              linear-gradient(#8798aa,#8798aa) right top / 12mm .55pt no-repeat,
+              linear-gradient(#8798aa,#8798aa) right top / .55pt 12mm no-repeat,
+              linear-gradient(#8798aa,#8798aa) left bottom / 12mm .55pt no-repeat,
+              linear-gradient(#8798aa,#8798aa) left bottom / .55pt 12mm no-repeat,
+              linear-gradient(#8798aa,#8798aa) right bottom / 12mm .55pt no-repeat,
+              linear-gradient(#8798aa,#8798aa) right bottom / .55pt 12mm no-repeat;
+          }
+
+          .print-banner {
+            display: block !important;
+            margin: 0 0 12pt !important;
+            padding: 0 0 7pt !important;
+            border: 0 !important;
+            border-bottom: .8pt solid #c9d2dc !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            color: #173653 !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            font-size: 11pt !important;
+            font-weight: 700 !important;
+            line-height: 1.4 !important;
+          }
+
+          .print-chapters {
+            display: block !important;
+            color: #173653 !important;
+            font-size: 12pt !important;
+            font-weight: 700 !important;
+            letter-spacing: .15pt !important;
+          }
+
+          .print-chapters strong,
+          .print-meta-separator {
+            display: none !important;
           }
 
           .question-card {
             display: block !important;
             width: 100% !important;
-            margin: 0 0 12px !important;
-            padding: 11px 13px 12px !important;
-            border: 1px solid #dbe5f2 !important;
-            border-left: 3px solid #315ceb !important;
-            border-bottom: 2px solid #e8eef7 !important;
-            border-radius: 8px !important;
-            background: #ffffff !important;
-            color: #111827 !important;
+            margin: 0 0 12pt !important;
+            padding: 0 0 10pt !important;
+            border: 0 !important;
+            border-bottom: .55pt solid #d8dee6 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            color: #182536 !important;
+            box-shadow: none !important;
             break-inside: avoid !important;
             page-break-inside: avoid !important;
           }
 
           .question-card > div:first-child {
-            margin: 0 0 6px !important;
+            margin: 0 0 5pt !important;
           }
 
           .question-card > div:first-child strong {
-            color: #111827 !important;
-            font-size: 10.5pt !important;
-            font-weight: 700 !important;
+            padding: 0 !important;
+            background: transparent !important;
+            color: #173653 !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            font-size: 10pt !important;
+            font-weight: 800 !important;
           }
 
           .question-text,
           .question-card .math-text {
-            color: #111827 !important;
-            font-family: Arial, Helvetica, sans-serif !important;
+            color: #182536 !important;
+            font-family: Georgia, "Times New Roman", serif !important;
             font-size: 10.5pt !important;
-            line-height: 1.65 !important;
+            line-height: 1.68 !important;
             overflow-wrap: anywhere !important;
           }
 
           .options-grid {
             display: grid !important;
             grid-template-columns: 1fr 1fr !important;
-            gap: 7px 10px !important;
-            margin-top: 9px !important;
-            color: #1e3a8a !important;
-            font-size: 10pt !important;
-            line-height: 1.6 !important;
+            gap: 5pt 16pt !important;
+            margin: 8pt 0 0 8pt !important;
           }
 
           .options-grid > div {
-            padding: 5px 8px !important;
-            border: 1px solid #bfdbfe !important;
-            border-radius: 5px !important;
-            background: #eff6ff !important;
-            color: #1e40af !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-
-          .katex-display {
-            display:block !important;
-            width:100% !important;
-            overflow:visible !important;
-            margin:7px 0 !important;
-            padding:3px 0 !important;
-            text-align:center !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
-          }
-
-          .katex-display > .katex {
-            display:inline-block !important;
-            max-width:100% !important;
-            white-space:normal !important;
-            text-align:initial !important;
-          }
-
-          .katex {
-            font-size:1.04em !important;
-            line-height:1.35 !important;
-          }
-
-          .math-text {
-            overflow-wrap:normal !important;
-            word-break:normal !important;
-          }
-
-          .math-text,
-          .answer-panel,
-          .question-card {
-            overflow: visible !important;
+            padding: 2pt 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            color: #26384a !important;
+            font-family: Georgia, "Times New Roman", serif !important;
+            font-size: 10pt !important;
+            line-height: 1.5 !important;
+            break-inside: avoid !important;
           }
 
           .answer-panel {
-            margin: 10px 0 0 !important;
-            padding: 11px 13px !important;
-            border: 1px solid #d8e3f2 !important;
-            border-left: 4px solid #315ceb !important;
-            border-radius: 8px !important;
-            background: #f5f8ff !important;
-            color: #243b63 !important;
-            font-size: 9.5pt !important;
-            line-height: 1.65 !important;
+            margin-top: 8pt !important;
+            padding: 8pt 10pt !important;
+            border: .6pt solid #d5dde6 !important;
+            border-left: 2pt solid #b18a45 !important;
+            border-radius: 2pt !important;
+            background: #faf9f6 !important;
+            color: #253447 !important;
             break-inside: avoid !important;
             page-break-inside: avoid !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
           }
 
-          .answer-heading {
-            display: block !important;
-            margin: 0 0 7px !important;
-            padding: 6px 9px !important;
-            border-radius: 5px !important;
-            background: #dcfce7 !important;
-            color: #166534 !important;
-            font-weight: 800 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-
-          .answer-heading .katex,
-          .answer-heading .katex * {
-            color: #166534 !important;
-          }
-
+          .answer-heading,
           .solution-heading {
-            display: block !important;
-            margin: 8px 0 4px !important;
-            padding: 5px 9px !important;
-            border-radius: 5px !important;
-            background: #ffedd5 !important;
-            color: #9a3412 !important;
-            font-weight: 800 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
+            color: #173653 !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            font-size: 9pt !important;
+            font-weight: 700 !important;
           }
 
           .solution-content {
-            margin-top: 5px !important;
-            padding: 12px 14px !important;
-            border: 1px solid #e5d5ad !important;
-            border-left: 4px solid #c79a3b !important;
-            border-radius: 8px !important;
-            background: linear-gradient(135deg,#fffdf7 0%,#fff8e9 100%) !important;
-            color: #243653 !important;
-            white-space: pre-wrap !important;
-            overflow-wrap: anywhere !important;
-            font-size: 10pt !important;
-            line-height: 1.8 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-
-          .solution-content .math-text > div {
-            display: block !important;
-            margin: 5px 0 !important;
-            padding: 0 !important;
-            line-height: 1.75 !important;
-            break-inside: avoid !important;
-            page-break-inside: avoid !important;
-          }
-
-          .solution-content .katex-display {
-            display:block !important;
-            margin:6px 0 !important;
-            padding:2px 0 !important;
-            text-align:center !important;
-          }
-
-          .solution-content .katex {
-            font-size:1.04em !important;
-          }
-
-          .solution-content .math-text > div:empty {
-            display:none !important;
-          }
-
-          .answer-panel {
-            box-shadow: 0 2px 8px rgba(25,55,95,.05) !important;
-          }
-
-          .solution-content .katex,
-          .solution-content .katex * {
-            color: #7c2d12 !important;
+            color: #253447 !important;
+            font-family: Georgia, "Times New Roman", serif !important;
+            font-size: 9.8pt !important;
+            line-height: 1.62 !important;
           }
 
           .final-answer {
-            margin-top: 7px !important;
-            padding: 7px 10px !important;
-            border: 1px solid #86efac !important;
-            border-radius: 5px !important;
-            background: #dcfce7 !important;
-            color: #166534 !important;
-            font-weight: 800 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-
-          .final-answer .katex,
-          .final-answer .katex * {
-            color: #166534 !important;
+            margin-top: 7pt !important;
+            padding-top: 5pt !important;
+            border-top: .5pt solid #d8dee6 !important;
+            color: #173653 !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            font-size: 8.8pt !important;
+            font-weight: 700 !important;
           }
 
           .answer-key {
-            margin-top: 0 !important;
-            padding: 0 !important;
-            border: 0 !important;
-            background: #fff !important;
-            break-before: page !important;
-            page-break-before: always !important;
+            margin-top: 16pt !important;
+            padding: 10pt 12pt !important;
+            border: .7pt solid #b9c4cf !important;
+            border-top: 2pt solid #b18a45 !important;
+            background: #fbfbfa !important;
+            break-inside: auto !important;
+            page-break-inside: auto !important;
           }
 
           .answer-key h3 {
-            margin: 0 0 12px !important;
-            color: #111827 !important;
-            font-size: 12pt !important;
-            font-weight: 700 !important;
-            letter-spacing: 0 !important;
+            color: #173653 !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            font-size: 10pt !important;
           }
 
           .answer-key-grid {
             display: grid !important;
             grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-            gap: 8px 12px !important;
-            color: #111827 !important;
-            font-size: 10pt !important;
-            line-height: 1.5 !important;
+            gap: 6pt 12pt !important;
+            font-size: 9pt !important;
           }
 
-          .answer-key-grid > div {
+          .katex-display {
+            display: block !important;
+            max-width: 100% !important;
+            overflow: visible !important;
+            margin: 7pt 0 !important;
+            padding: 2pt 0 !important;
+            text-align: center !important;
             break-inside: avoid !important;
-          }
-        }
-
-
-        /* ==========================================
-           PREMIUM PDF OVERRIDES — NAVY & GOLD
-        ========================================== */
-        @media print {
-          html, body, #root {
-            width:100% !important;
-            min-height:0 !important;
-            margin:0 !important;
-            padding:0 !important;
-            background:#ffffff !important;
+            page-break-inside: avoid !important;
           }
 
-          /* Print only the generated paper, never the app interface. */
-          body * {
-            visibility:hidden !important;
-          }
-          .print-paper,
-          .print-paper * {
-            visibility:visible !important;
-          }
-          .print-paper {
-            position:absolute !important;
-            inset:0 auto auto 0 !important;
-            width:100% !important;
-            max-width:none !important;
-            margin:0 !important;
-            padding:0 !important;
-            border:0 !important;
-            border-radius:0 !important;
-            box-shadow:none !important;
-            background:#ffffff !important;
-          }
-          .print-paper .no-print,
-          .print-paper .final-footer {
-            display:none !important;
-          }
-
-          .print-banner {
-            display:block !important;
-            margin:0 0 16px !important;
-            padding:10px 14px !important;
-            border:1px solid #d7bd82 !important;
-            border-left:5px solid #b58a3b !important;
-            border-radius:7px !important;
-            background:#f5f1e7 !important;
-            color:#142b49 !important;
-            font-family:Arial,Helvetica,sans-serif !important;
-            font-size:11pt !important;
-            font-weight:800 !important;
-            line-height:1.55 !important;
-            letter-spacing:.25px !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-
-          .question-card {
-            margin:0 0 13px !important;
-            padding:12px 14px !important;
-            border:1px solid #dce3ec !important;
-            border-left:4px solid #173653 !important;
-            border-radius:7px !important;
-            background:#ffffff !important;
-            color:#172638 !important;
-            box-shadow:none !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
-          }
-          .question-card > div:first-child strong {
-            padding:3px 8px !important;
-            border-radius:4px !important;
-            background:#eaf0f5 !important;
-            color:#173653 !important;
-            font-size:10pt !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-          .question-text,
-          .question-card .math-text {
-            color:#172638 !important;
-            font-size:10.5pt !important;
-            line-height:1.72 !important;
-          }
-
-          .options-grid {
-            gap:7px 10px !important;
-            margin-top:10px !important;
-            color:#243b53 !important;
-          }
-          .options-grid > div {
-            padding:6px 9px !important;
-            border:1px solid #d8e1eb !important;
-            border-radius:5px !important;
-            background:#f4f7fa !important;
-            color:#243b53 !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-
-          .answer-panel {
-            margin-top:11px !important;
-            padding:11px 13px !important;
-            border:1px solid #dce3ec !important;
-            border-left:4px solid #b58a3b !important;
-            border-radius:7px !important;
-            background:#faf8f2 !important;
-            color:#26384b !important;
-            line-height:1.7 !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
-          }
-          .answer-heading {
-            margin:0 0 8px !important;
-            padding:6px 9px !important;
-            border-radius:4px !important;
-            background:#eaf1ed !important;
-            color:#24513d !important;
-            font-weight:800 !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-          .solution-heading {
-            margin:8px 0 5px !important;
-            padding:5px 9px !important;
-            border-radius:4px !important;
-            background:#f1eadb !important;
-            color:#795b27 !important;
-            font-weight:800 !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-          .solution-content {
-            margin-top:5px !important;
-            padding:10px 12px !important;
-            border:1px solid #e5ddca !important;
-            border-radius:5px !important;
-            background:#fffdf8 !important;
-            color:#26384b !important;
-            font-size:10pt !important;
-            line-height:1.8 !important;
-            white-space:pre-wrap !important;
-            overflow-wrap:anywhere !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-          .solution-content .math-text > div {
-            margin:5px 0 !important;
-            line-height:1.75 !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
-          }
-          .solution-content .katex,
-          .solution-content .katex * {
-            color:#26384b !important;
-          }
-          .final-answer {
-            margin-top:8px !important;
-            padding:7px 10px !important;
-            border:1px solid #c5d8ca !important;
-            border-radius:5px !important;
-            background:#edf5ef !important;
-            color:#24513d !important;
-            font-weight:800 !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-
-          .answer-key {
-            margin-top:0 !important;
-            padding:14px 15px !important;
-            border:1px solid #dce3ec !important;
-            border-top:4px solid #173653 !important;
-            border-radius:6px !important;
-            background:#f7f9fb !important;
-            break-before:page !important;
-            page-break-before:always !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-          .answer-key h3 {
-            color:#173653 !important;
-            font-size:12pt !important;
-            letter-spacing:.7px !important;
-          }
-          .answer-key-grid {
-            color:#243b53 !important;
-            font-size:10pt !important;
-          }
-
-          .katex-display {
-            max-width:100% !important;
-            overflow:visible !important;
-            margin:7px 0 !important;
-            text-align:center !important;
-          }
           .katex {
-            font-size:1.04em !important;
+            font-size: 1.02em !important;
           }
-        }
-
-
-        /* ==========================================
-           TEXTBOOK-GRADE A4 PRINT EDITION
-        ========================================== */
-        @media print {
-          @page {
-            size: A4 portrait;
-            margin: 15mm 16mm 16mm !important;
-          }
-
-          html, body, #root {
-            background:#fff !important;
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-
-          /* A restrained double-line frame is repeated on every printed page. */
-          .print-paper::before {
-            content:"";
-            position:fixed;
-            inset:5mm;
-            border:1px solid #193653;
-            box-shadow:inset 0 0 0 2px #fff, inset 0 0 0 3px #d8bd83;
-            pointer-events:none;
-            z-index:99999;
-          }
-
-          .print-paper {
-            color:#172638 !important;
-            font-family:Georgia,"Times New Roman",serif !important;
-            font-size:10.5pt !important;
-            line-height:1.62 !important;
-          }
-
-          .print-banner {
-            display:block !important;
-            margin:0 0 17px !important;
-            padding:0 0 12px !important;
-            border:0 !important;
-            border-bottom:2px solid #193653 !important;
-            border-radius:0 !important;
-            background:#fff !important;
-            color:#172638 !important;
-            text-align:center !important;
-          }
-          .print-brand {
-            color:#193653 !important;
-            font-family:Arial,Helvetica,sans-serif !important;
-            font-size:9pt !important;
-            font-weight:800 !important;
-            letter-spacing:2px !important;
-            margin-bottom:7px !important;
-          }
-          .print-document-title {
-            color:#142b49 !important;
-            font-family:Georgia,"Times New Roman",serif !important;
-            font-size:19pt !important;
-            font-weight:700 !important;
-            line-height:1.25 !important;
-            margin:0 0 8px !important;
-          }
-          .print-meta {
-            display:flex !important;
-            justify-content:center !important;
-            flex-wrap:wrap !important;
-            gap:7px 18px !important;
-            color:#8a692c !important;
-            font:700 8pt Arial,Helvetica,sans-serif !important;
-            letter-spacing:.5px !important;
-            text-transform:uppercase !important;
-          }
-          .print-chapters {
-            margin-top:9px !important;
-            color:#3b4654 !important;
-            font:9pt Arial,Helvetica,sans-serif !important;
-            line-height:1.5 !important;
-          }
-          .print-student-line {
-            display:flex !important;
-            justify-content:space-between !important;
-            gap:16px !important;
-            margin-top:13px !important;
-            padding-top:8px !important;
-            border-top:1px solid #d9e0e8 !important;
-            color:#586575 !important;
-            font:8.5pt Arial,Helvetica,sans-serif !important;
-          }
-
-          .question-card {
-            margin:0 0 12px !important;
-            padding:0 0 11px !important;
-            border:0 !important;
-            border-bottom:1px solid #d9e0e8 !important;
-            border-radius:0 !important;
-            background:#fff !important;
-            box-shadow:none !important;
-            break-inside:auto !important;
-            page-break-inside:auto !important;
-          }
-          .question-card > div:first-child {
-            margin-bottom:5px !important;
-          }
-          .question-card > div:first-child strong {
-            display:inline-block !important;
-            min-width:27px !important;
-            padding:2px 6px !important;
-            border:1px solid #d7bd83 !important;
-            border-radius:3px !important;
-            background:#f8f5ed !important;
-            color:#193653 !important;
-            font:700 9pt Arial,Helvetica,sans-serif !important;
-          }
-          .question-text,
-          .question-card .math-text {
-            color:#172638 !important;
-            font-family:Georgia,"Times New Roman",serif !important;
-            font-size:10.5pt !important;
-            line-height:1.65 !important;
-          }
-          .options-grid {
-            display:grid !important;
-            grid-template-columns:1fr 1fr !important;
-            gap:5px 16px !important;
-            margin:8px 0 0 27px !important;
-            color:#29394b !important;
-            font:9.5pt Georgia,"Times New Roman",serif !important;
-          }
-          .options-grid > div {
-            padding:3px 0 !important;
-            border:0 !important;
-            border-radius:0 !important;
-            background:transparent !important;
-            color:#29394b !important;
-          }
-
-          .answer-panel {
-            margin:9px 0 0 27px !important;
-            padding:8px 11px !important;
-            border:1px solid #e0e5eb !important;
-            border-left:3px solid #b58a3b !important;
-            border-radius:2px !important;
-            background:#faf9f6 !important;
-            color:#25364a !important;
-            font:9.5pt Georgia,"Times New Roman",serif !important;
-            line-height:1.6 !important;
-          }
-          .answer-heading,.solution-heading {
-            color:#193653 !important;
-            font:700 9pt Arial,Helvetica,sans-serif !important;
-            margin-bottom:4px !important;
-          }
-          .solution-content {
-            color:#25364a !important;
-            font:9.5pt Georgia,"Times New Roman",serif !important;
-            line-height:1.65 !important;
-          }
-          .final-answer {
-            margin-top:7px !important;
-            padding-top:6px !important;
-            border-top:1px solid #e0e5eb !important;
-            color:#72551f !important;
-            font:700 8.5pt Arial,Helvetica,sans-serif !important;
-          }
-
-          .answer-key {
-            margin-top:18px !important;
-            padding:12px 14px !important;
-            border:1px solid #cbd5df !important;
-            border-top:3px solid #b58a3b !important;
-            background:#faf9f6 !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
-          }
-          .answer-key h3 {
-            color:#193653 !important;
-            font:700 10pt Arial,Helvetica,sans-serif !important;
-            letter-spacing:1.5px !important;
-          }
-          .answer-key-grid {
-            grid-template-columns:repeat(5,minmax(0,1fr)) !important;
-            gap:7px 12px !important;
-            color:#29394b !important;
-            font:9pt Arial,Helvetica,sans-serif !important;
-          }
-
-          .katex-display {
-            max-width:100% !important;
-            overflow:visible !important;
-            margin:6px 0 !important;
-            text-align:center !important;
-          }
-          .katex { font-size:1.02em !important; }
-          .math-text > div { break-inside:avoid !important; }
-          .no-print,.final-footer { display:none !important; }
-        }
-
-        @media screen {
-          .print-brand,.print-document-title,.print-meta,.print-chapters,.print-student-line {
-            display:none;
-          }
-        }
-
-      `}
-
-        /* PRINT EDITORIAL LAYOUT — STUDENT HANDOUT */
-        @media print {
-          @page { size:A4 portrait; margin:16mm 17mm; }
-
-          /* Keep only the selected chapter name as the paper's small running heading. */
-          .print-banner {
-            display:block !important;
-            margin:0 0 12pt !important;
-            padding:0 0 6pt !important;
-            border:0 !important;
-            border-bottom:1pt solid #b18a45 !important;
-            border-radius:0 !important;
-            background:transparent !important;
-            color:#173653 !important;
-            font-family:Arial,Helvetica,sans-serif !important;
-            font-size:10pt !important;
-            font-weight:700 !important;
-            letter-spacing:.15pt !important;
-            line-height:1.35 !important;
-          }
-
-          /* Thin complete rectangular frame around every A4 page. */
-          .print-paper::before {
-            content:"";
-            position:fixed;
-            inset:4mm;
-            border:0.8pt solid #8798aa !important;
-            outline:0.35pt solid #d9e0e7 !important;
-            outline-offset:1.2mm;
-            background:transparent !important;
-            pointer-events:none;
-            z-index:99999;
-          }
-
-          .print-paper {
-            color:#172638 !important;
-            font-family:Georgia,"Times New Roman",serif !important;
-            font-size:10.5pt !important;
-            line-height:1.62 !important;
-          }
-
-          .question-card {
-            margin:0 0 13pt !important;
-            padding:0 0 11pt !important;
-            border:0 !important;
-            border-bottom:.55pt solid #d8dee6 !important;
-            border-radius:0 !important;
-            background:transparent !important;
-            box-shadow:none !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
-          }
-
-          .question-card > div:first-child { margin-bottom:5pt !important; }
-          .question-card > div:first-child strong {
-            padding:0 !important;
-            background:transparent !important;
-            color:#173653 !important;
-            font-family:Arial,Helvetica,sans-serif !important;
-            font-size:10pt !important;
-            font-weight:800 !important;
-          }
-
-          .question-text, .question-card .math-text {
-            color:#182536 !important;
-            font-family:Georgia,"Times New Roman",serif !important;
-            font-size:10.5pt !important;
-            line-height:1.68 !important;
-          }
-
-          .options-grid {
-            display:grid !important;
-            grid-template-columns:1fr 1fr !important;
-            gap:5pt 16pt !important;
-            margin:8pt 0 0 8pt !important;
-          }
-          .options-grid > div {
-            padding:2pt 0 !important;
-            border:0 !important;
-            border-radius:0 !important;
-            background:transparent !important;
-            color:#26384a !important;
-            font-family:Georgia,"Times New Roman",serif !important;
-            font-size:10pt !important;
-            line-height:1.5 !important;
-          }
-
-          .answer-panel {
-            margin-top:8pt !important;
-            padding:8pt 10pt !important;
-            border:.6pt solid #d5dde6 !important;
-            border-left:2pt solid #b18a45 !important;
-            border-radius:2pt !important;
-            background:#faf9f6 !important;
-            color:#253447 !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
-          }
-          .answer-heading, .solution-heading {
-            color:#173653 !important;
-            font-family:Arial,Helvetica,sans-serif !important;
-            font-size:9pt !important;
-            font-weight:700 !important;
-          }
-          .solution-content {
-            color:#253447 !important;
-            font-family:Georgia,"Times New Roman",serif !important;
-            font-size:9.8pt !important;
-            line-height:1.62 !important;
-          }
-          .final-answer {
-            margin-top:7pt !important;
-            padding-top:5pt !important;
-            border-top:.5pt solid #d8dee6 !important;
-            color:#173653 !important;
-            font-family:Arial,Helvetica,sans-serif !important;
-            font-size:8.8pt !important;
-            font-weight:700 !important;
-          }
-          .answer-key {
-            margin-top:16pt !important;
-            padding:10pt 12pt !important;
-            border:.7pt solid #b9c4cf !important;
-            border-top:2pt solid #b18a45 !important;
-            background:#fbfbfa !important;
-            break-inside:avoid !important;
-            page-break-inside:avoid !important;
-          }
-          .katex-display {
-            max-width:100% !important;
-            overflow:visible !important;
-            margin:7pt 0 !important;
-            text-align:center !important;
-          }
-          .katex { font-size:1.02em !important; }
         }
 
       </style>
@@ -2991,8 +2361,7 @@ export default function Curation({ mode = "DPP" }) {
               <span>{mode === "DPP" ? "DAILY PRACTICE PAPER" : "PRACTICE TEST"}</span>
             </div>
             <div className="print-chapters">
-              <strong>Chapter(s):</strong> {selectedChapters.join(" · ")}
-              {selectedTopics.length > 0 && <><span className="print-meta-separator"> | </span><strong>Topic(s):</strong> {selectedTopics.map(value => value.split("|||")[1]).join(", ")}</>}
+              {selectedChapters.join(" · ")}
             </div>
             <div className="print-student-line">
               <span>Name: __________________________________</span>
