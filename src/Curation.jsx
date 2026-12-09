@@ -1504,8 +1504,7 @@ export default function Curation({ mode = "DPP" }) {
             font-size: 1.02em !important;
           }
         }
-
-      </style>
+      `}</style>
 
       {/* HEADER */}
 
