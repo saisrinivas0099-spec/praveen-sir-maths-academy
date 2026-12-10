@@ -211,6 +211,27 @@ export default {
         return json({ success: true, connected, storage: "Google Drive", fileName: DRIVE_FILE_NAME });
       }
 
+      if (action === "files") {
+        const auth = await accessToken(request);
+        const token = typeof auth === "string" ? auth : auth.accessToken;
+        const folderId = env("GOOGLE_DRIVE_FOLDER_ID") || "1mKF6U-DHuEZcG2ks_7yhu-8YgDVCaWWV";
+        const query = `'${folderId}' in parents and trashed=false`;
+        const params = new URLSearchParams({
+          q: query,
+          pageSize: "100",
+          orderBy: "modifiedTime desc",
+          fields: "files(id,name,mimeType,size,modifiedTime,webViewLink)"
+        });
+        const result = await driveRequest("https://www.googleapis.com/drive/v3/files?" + params, token);
+        const headers = auth.cookie ? { "Set-Cookie": cookie("psma_drive_token", auth.cookie, 31536000) } : {};
+        return new Response(JSON.stringify({
+          success: true,
+          folderId,
+          folderUrl: `https://drive.google.com/drive/folders/${folderId}`,
+          files: result.files || []
+        }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers } });
+      }
+
       if (action === "pull") {
         const auth = await accessToken(request);
         const token = typeof auth === "string" ? auth : auth.accessToken;
