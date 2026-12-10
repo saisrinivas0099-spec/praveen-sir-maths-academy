@@ -329,7 +329,19 @@ export default function QuestionBank() {
             {filtered.map((item, index) => <article key={item.id} style={{ border: "1px solid #edf0f5", borderRadius: 10, padding: 13 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
-                  <span style={{ color: "#315ceb", background: "#edf3ff", borderRadius: 6, padding: "5px 7px", fontSize: 10, fontWeight: 850 }}><Hash size={11} style={{ verticalAlign: "middle"}/> {item.id}</span>
+                  <span
+                    style={{
+                      color: "#315ceb",
+                      background: "#edf3ff",
+                      borderRadius: 6,
+                      padding: "5px 7px",
+                      fontSize: 10,
+                      fontWeight: 850
+                    }}
+                  >
+                    <Hash size={11} style={{ verticalAlign: "middle" }} />
+                    {" "}{item.id}
+                  </span>
                   <span style={{ fontSize: 10, color: "#64748b" }}>{item.exam} · {item.chapter}</span>
                   <span style={{ fontSize: 9, fontWeight: 800, color: item.difficulty === "Hard" || item.difficulty === "Advanced" ? "#b45309" : "#16864f", background: item.difficulty === "Hard" || item.difficulty === "Advanced" ? "#fff7e8" : "#eaf8f0", padding: "4px 7px", borderRadius: 5 }}>{item.difficulty}</span>
                 </div>
