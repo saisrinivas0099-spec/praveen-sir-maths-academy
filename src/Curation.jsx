@@ -1275,7 +1275,7 @@ export default function Curation({ mode = "DPP" }) {
         }
 
         /* ==========================================
-           CLEAN, CONSISTENT A4 PRINT LAYOUT
+           CLEAN ACADEMIC — OFFICIAL BOARD STYLE
         ========================================== */
         @media print {
           @page {
@@ -1288,9 +1288,9 @@ export default function Curation({ mode = "DPP" }) {
             padding: 0 !important;
             width: 100% !important;
             background: #fff !important;
-            color: #172638 !important;
-            font-family: Georgia, "Times New Roman", serif !important;
-            font-size: 10.5pt !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 11pt !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
@@ -1318,54 +1318,45 @@ export default function Curation({ mode = "DPP" }) {
             margin: 0 !important;
             padding: 0 !important;
             border: 0 !important;
+            outline: 0 !important;
             border-radius: 0 !important;
             box-shadow: none !important;
             background: #fff !important;
-            color: #172638 !important;
-            font-family: Georgia, "Times New Roman", serif !important;
-            font-size: 10.5pt !important;
-            line-height: 1.62 !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 11pt !important;
+            line-height: 1.6 !important;
           }
 
-          /* Four small L-shaped corner marks on every printed page. */
-          .print-paper::before {
-            content: "";
-            position: fixed;
-            inset: 3mm;
-            pointer-events: none;
-            z-index: 99999;
-            background:
-              linear-gradient(#8798aa,#8798aa) left top / 12mm .55pt no-repeat,
-              linear-gradient(#8798aa,#8798aa) left top / .55pt 12mm no-repeat,
-              linear-gradient(#8798aa,#8798aa) right top / 12mm .55pt no-repeat,
-              linear-gradient(#8798aa,#8798aa) right top / .55pt 12mm no-repeat,
-              linear-gradient(#8798aa,#8798aa) left bottom / 12mm .55pt no-repeat,
-              linear-gradient(#8798aa,#8798aa) left bottom / .55pt 12mm no-repeat,
-              linear-gradient(#8798aa,#8798aa) right bottom / 12mm .55pt no-repeat,
-              linear-gradient(#8798aa,#8798aa) right bottom / .55pt 12mm no-repeat;
+          /* No page-corner marks, frames, or decorative border boxes. */
+          .print-paper::before,
+          .print-paper::after {
+            content: none !important;
+            display: none !important;
           }
 
           .print-banner {
             display: block !important;
-            margin: 0 0 12pt !important;
-            padding: 0 0 7pt !important;
+            margin: 0 0 13pt !important;
+            padding: 0 0 6pt !important;
             border: 0 !important;
-            border-bottom: .8pt solid #c9d2dc !important;
             border-radius: 0 !important;
             background: transparent !important;
-            color: #173653 !important;
-            font-family: Arial, Helvetica, sans-serif !important;
-            font-size: 11pt !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 12pt !important;
             font-weight: 700 !important;
-            line-height: 1.4 !important;
+            line-height: 1.45 !important;
+            letter-spacing: 0 !important;
           }
 
           .print-chapters {
             display: block !important;
-            color: #173653 !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
             font-size: 12pt !important;
             font-weight: 700 !important;
-            letter-spacing: .15pt !important;
+            letter-spacing: 0 !important;
           }
 
           .print-chapters strong,
@@ -1373,16 +1364,17 @@ export default function Curation({ mode = "DPP" }) {
             display: none !important;
           }
 
+          /* Plain question flow: remove every question-card border/box. */
           .question-card {
             display: block !important;
             width: 100% !important;
-            margin: 0 0 12pt !important;
-            padding: 0 0 10pt !important;
+            margin: 0 0 13pt !important;
+            padding: 0 !important;
             border: 0 !important;
-            border-bottom: .55pt solid #d8dee6 !important;
+            outline: 0 !important;
             border-radius: 0 !important;
             background: transparent !important;
-            color: #182536 !important;
+            color: #202020 !important;
             box-shadow: none !important;
             break-inside: avoid !important;
             page-break-inside: avoid !important;
@@ -1394,114 +1386,136 @@ export default function Curation({ mode = "DPP" }) {
 
           .question-card > div:first-child strong {
             padding: 0 !important;
+            border: 0 !important;
             background: transparent !important;
-            color: #173653 !important;
-            font-family: Arial, Helvetica, sans-serif !important;
-            font-size: 10pt !important;
-            font-weight: 800 !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 11pt !important;
+            font-weight: 700 !important;
           }
 
           .question-text,
           .question-card .math-text {
-            color: #182536 !important;
-            font-family: Georgia, "Times New Roman", serif !important;
-            font-size: 10.5pt !important;
-            line-height: 1.68 !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 11pt !important;
+            line-height: 1.65 !important;
             overflow-wrap: anywhere !important;
           }
 
           .options-grid {
             display: grid !important;
             grid-template-columns: 1fr 1fr !important;
-            gap: 5pt 16pt !important;
-            margin: 8pt 0 0 8pt !important;
+            gap: 4pt 18pt !important;
+            margin: 7pt 0 0 9pt !important;
           }
 
           .options-grid > div {
-            padding: 2pt 0 !important;
+            padding: 1pt 0 !important;
             border: 0 !important;
             border-radius: 0 !important;
             background: transparent !important;
-            color: #26384a !important;
-            font-family: Georgia, "Times New Roman", serif !important;
-            font-size: 10pt !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 10.5pt !important;
             line-height: 1.5 !important;
             break-inside: avoid !important;
           }
 
+          /* Answer and solution are also plain text, without bordered panels. */
           .answer-panel {
-            margin-top: 8pt !important;
-            padding: 8pt 10pt !important;
-            border: .6pt solid #d5dde6 !important;
-            border-left: 2pt solid #b18a45 !important;
-            border-radius: 2pt !important;
-            background: #faf9f6 !important;
-            color: #253447 !important;
+            margin: 7pt 0 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            outline: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            line-height: 1.6 !important;
             break-inside: avoid !important;
             page-break-inside: avoid !important;
           }
 
           .answer-heading,
           .solution-heading {
-            color: #173653 !important;
-            font-family: Arial, Helvetica, sans-serif !important;
-            font-size: 9pt !important;
+            display: inline !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 10.5pt !important;
             font-weight: 700 !important;
           }
 
+          .solution-heading {
+            display: block !important;
+            margin-top: 5pt !important;
+          }
+
           .solution-content {
-            color: #253447 !important;
-            font-family: Georgia, "Times New Roman", serif !important;
-            font-size: 9.8pt !important;
-            line-height: 1.62 !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 10.5pt !important;
+            line-height: 1.6 !important;
           }
 
           .final-answer {
-            margin-top: 7pt !important;
-            padding-top: 5pt !important;
-            border-top: .5pt solid #d8dee6 !important;
-            color: #173653 !important;
-            font-family: Arial, Helvetica, sans-serif !important;
-            font-size: 8.8pt !important;
+            margin-top: 5pt !important;
+            padding: 0 !important;
+            border: 0 !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 10pt !important;
             font-weight: 700 !important;
           }
 
           .answer-key {
             margin-top: 16pt !important;
-            padding: 10pt 12pt !important;
-            border: .7pt solid #b9c4cf !important;
-            border-top: 2pt solid #b18a45 !important;
-            background: #fbfbfa !important;
+            padding: 0 !important;
+            border: 0 !important;
+            outline: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
             break-inside: auto !important;
             page-break-inside: auto !important;
           }
 
           .answer-key h3 {
-            color: #173653 !important;
-            font-family: Arial, Helvetica, sans-serif !important;
-            font-size: 10pt !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 11pt !important;
+            font-weight: 700 !important;
+            letter-spacing: 0 !important;
           }
 
           .answer-key-grid {
             display: grid !important;
             grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-            gap: 6pt 12pt !important;
-            font-size: 9pt !important;
+            gap: 5pt 12pt !important;
+            color: #202020 !important;
+            font-family: "Times New Roman", Times, Georgia, serif !important;
+            font-size: 10pt !important;
+          }
+
+          /* KaTeX supplies Computer-Modern-style math glyphs and symbols. */
+          .katex {
+            color: #111 !important;
+            font-family: "KaTeX_Main", "Latin Modern Math", "CMU Serif", "Times New Roman", serif !important;
+            font-size: 1.04em !important;
+          }
+
+          .katex .mathnormal {
+            font-family: "KaTeX_Math", "Latin Modern Math", "CMU Serif", serif !important;
           }
 
           .katex-display {
             display: block !important;
             max-width: 100% !important;
             overflow: visible !important;
-            margin: 7pt 0 !important;
-            padding: 2pt 0 !important;
+            margin: 6pt 0 !important;
+            padding: 1pt 0 !important;
             text-align: center !important;
             break-inside: avoid !important;
             page-break-inside: avoid !important;
-          }
-
-          .katex {
-            font-size: 1.02em !important;
           }
         }
       `}</style>
