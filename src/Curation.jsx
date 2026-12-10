@@ -2408,7 +2408,7 @@ export default function Curation({ mode = "DPP" }) {
                   {q.options.map((option, j) => (
                     <div key={j}>
                       ({String.fromCharCode(65 + j)}){" "}
-                      <MathText text={option} />
+                      <MathText text={String(option || "").replace(/^\\s*[([]?[A-D][)\\].:]\\s*/i, "")} />
                     </div>
                   ))}
                 </div>
@@ -2418,7 +2418,14 @@ export default function Curation({ mode = "DPP" }) {
                 <div className="answer-panel">
                   <div className="answer-heading">
                     Answer:{" "}
-                    <MathText text={q.answer || "Not provided – verify manually."} />
+                    {(() => {
+                      const details = getAnswerDetails(q.answer, q.options || []);
+                      if (details.optionText) {
+                        const letter = getAnswerKeyLabel(q.answer, q.options || []);
+                        return <MathText text={`${letter}) ${details.optionText}`} />;
+                      }
+                      return <MathText text={q.answer || "Not provided – verify manually."} />;
+                    })()}
                   </div>
 
                   <div className="solution-heading">Solution:</div>
@@ -2426,19 +2433,7 @@ export default function Curation({ mode = "DPP" }) {
                     <MathText text={q.solution || "Not provided – add solution manually."} />
                   </div>
 
-                  <div className="final-answer">
-                    {(() => {
-                      const details = getAnswerDetails(q.answer, q.options || []);
-                      return (
-                        <>
-                          {details.label}
-                          {details.optionText && (
-                            <>{" — "}<MathText text={details.optionText} /></>
-                          )}
-                        </>
-                      );
-                    })()}
-                  </div>
+
                 </div>
               )}
 
