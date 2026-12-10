@@ -5,7 +5,7 @@ import {
   Library, Video, Users, CalendarDays, BarChart3,
   Settings, Search, Bell, ChevronDown, Plus,
   ArrowUpRight, MoreHorizontal, Menu, X,
-  GraduationCap, Sparkles
+  GraduationCap, Sparkles, Cloud
 } from "lucide-react";
 
 import Curation from "./Curation.jsx";
@@ -13,6 +13,7 @@ import LiveClasses from "./LiveClasses.jsx";
 import PlannerBooks from "./PlannerBooks.jsx";
 import TestSeries from "./TestSeries.jsx";
 import QuestionBank from "./QuestionBank.jsx";
+import CloudStorage from "./CloudStorage.jsx";
 
 const menu = [
   { name: "Dashboard", icon: LayoutDashboard },
@@ -20,6 +21,7 @@ const menu = [
   { name: "DPP Curation", icon: FileText },
   { name: "Test Curation", icon: ClipboardList },
   { name: "Question Bank", icon: Library },
+  { name: "Cloud Storage", icon: Cloud },
   { name: "Live Classes", icon: Video },
   { name: "Students", icon: Users },
   { name: "Schedule", icon: CalendarDays },
@@ -194,6 +196,7 @@ export default function TeacherDashboard() {
     "Test Curation": "Test Curation Studio",
     "My Courses": "My Courses",
     "Question Bank": "Question Bank",
+    "Cloud Storage": "My Cloud Storage",
     "Live Classes": "AI Video Classroom",
     Students: "Students",
     Schedule: "Class Schedule",
@@ -1005,6 +1008,8 @@ export default function TeacherDashboard() {
           </div>
         ) : active === "Question Bank" ? (
           <div style={{ marginTop: 24 }}><QuestionBank /></div>
+        ) : active === "Cloud Storage" ? (
+          <div style={{ marginTop: 24 }}><CloudStorage /></div>
         ) : active === "Planner & Books" ? (
           <div style={{ marginTop: 24 }}><PlannerBooks /></div>
         ) : active === "Test Series" ? (
