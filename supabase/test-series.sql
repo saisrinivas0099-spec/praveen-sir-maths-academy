@@ -9,3 +9,5 @@ drop policy if exists "Public can read published test series" on public.psma_tes
 create policy "Public can read published test series"
 on public.psma_test_series for select to anon, authenticated using (true);
 -- Only the Vercel API writes using the service-role key. Never expose that key in frontend code.
+
+grant all on public.psma_test_series to service_role;
