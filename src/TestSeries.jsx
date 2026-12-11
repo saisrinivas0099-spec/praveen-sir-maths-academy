@@ -4,7 +4,7 @@ const STORE_KEY = "praveen_maths_test_series_v1";
 const seed = [
   { id: "ap-eapcet", title: "AP EAPCET Mathematics", exam: "AP EAPCET", description: "Chapter-wise tests and full-length mock tests.", tests: [] },
   { id: "tg-eapcet", title: "TG EAPCET Mathematics", exam: "TG EAPCET", description: "Complete Mathematics practice test series.", tests: [] },
-  { id: "jee", title: "JEE Mathematics", exam: "JEE Main", description: "JEE Main level chapter-wise and mock tests.", tests: [] }
+  { id: "jee", title: "JEE Main Mathematics — Chapter-wise Test Series", exam: "JEE Main", description: "Chapter-wise JEE Main Mathematics practice tests with timed attempts, negative marking and instant analysis.", chapters: ["Sets, Relations and Functions","Complex Numbers and Quadratic Equations","Matrices and Determinants","Permutations and Combinations","Binomial Theorem","Sequence and Series","Trigonometric Functions","Limits, Continuity and Differentiability","Integral Calculus","Differential Equations","Coordinate Geometry","Three Dimensional Geometry","Vector Algebra","Statistics and Probability"], tests: [] }
 ];
 const demoQuestions = [
   { id: "q1", question: "If f(x) = x², then f'(x) is", options: ["x", "2x", "x²", "2"], answer: 1, explanation: "Using the power rule, d(x²)/dx = 2x." },
@@ -37,8 +37,29 @@ export default function TestSeries() {
   const [qForm, setQForm] = useState({ question: "", options: ["", "", "", ""], answer: 0, explanation: "" });
   const [draftQuestions, setDraftQuestions] = useState([]);
   const [notice, setNotice] = useState("");
+  const [adminPin, setAdminPin] = useState("");
+  const [cloudStatus, setCloudStatus] = useState("Connecting to shared database…");
 
   useEffect(() => { localStorage.setItem(STORE_KEY, JSON.stringify(series)); }, [series]);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/test-series", { cache: "no-store" }).then(r => r.json()).then(data => {
+      if (!alive) return;
+      if (Array.isArray(data.series) && data.series.length) setSeries(data.series);
+      setCloudStatus(data.configured ? "Shared cloud database connected" : "Cloud database setup required");
+    }).catch(() => { if (alive) setCloudStatus("Cloud unavailable — showing this device’s saved copy"); });
+    return () => { alive = false; };
+  }, []);
+  async function pushCloud(nextSeries) {
+    if (!adminPin.trim()) { setNotice("Enter the Admin PIN to save changes to the shared cloud."); return; }
+    setCloudStatus("Saving to shared cloud…");
+    try {
+      const response = await fetch("/api/test-series", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-pin": adminPin }, body: JSON.stringify({ series: nextSeries }) });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Cloud save failed.");
+      setCloudStatus("Saved to shared cloud");
+    } catch (error) { setCloudStatus("Cloud save failed"); setNotice(error.message); }
+  }
   useEffect(() => { localStorage.setItem(STORE_KEY + "_results", JSON.stringify(history)); }, [history]);
   useEffect(() => {
     if (!activeTest || result) return;
@@ -52,13 +73,18 @@ export default function TestSeries() {
   const totalQuestions = allTests.reduce((n, t) => n + (t.questions || []).length, 0);
 
   function updateSeries(id, updater) {
-    setSeries(prev => prev.map(s => s.id === id ? updater(s) : s));
+    const next = series.map(s => s.id === id ? updater(s) : s);
+    setSeries(next);
+    pushCloud(next);
   }
   function addSeries(e) {
     e.preventDefault();
     if (!seriesForm.title.trim()) return;
+    if (!adminPin.trim()) { setNotice("Enter the Admin PIN before creating a series."); return; }
     const item = { id: uid(), ...seriesForm, tests: [] };
-    setSeries(prev => [...prev, item]);
+    const next = [...series, item];
+    setSeries(next);
+    pushCloud(next);
     setSeriesForm({ title: "", exam: "AP EAPCET", description: "" });
     setNotice("Test series created.");
   }
@@ -72,13 +98,16 @@ export default function TestSeries() {
     setNotice("Question added to this test draft.");
   }
   function saveTest(publish) {
+    if (!adminPin.trim()) { setNotice("Enter the Admin PIN before saving or publishing a test."); return; }
     if (!testForm.title.trim() || draftQuestions.length === 0) {
       setNotice("Enter a test title and add at least one question."); return;
     }
     const target = series.find(s => s.id === testForm.seriesId);
     if (!target) { setNotice("Please select a test series."); return; }
     const item = { id: uid(), title: testForm.title, chapter: testForm.chapter, duration: Math.max(1, Number(testForm.duration) || 1), marks: Number(testForm.marks) || 1, negative: Number(testForm.negative) || 0, instructions: testForm.instructions, questions: draftQuestions, status: publish ? "published" : "draft", createdAt: new Date().toISOString() };
-    updateSeries(target.id, s => ({ ...s, tests: [...(s.tests || []), item] }));
+    const next = series.map(s => s.id === target.id ? ({ ...s, tests: [...(s.tests || []), item] }) : s);
+    setSeries(next);
+    pushCloud(next);
     setDraftQuestions([]);
     setTestForm(p => ({ ...p, title: "", chapter: "" }));
     setNotice(publish ? "Test published for students." : "Test saved as draft.");
@@ -102,10 +131,12 @@ export default function TestSeries() {
     setActiveTest(null); setResult(null); setAnswers({}); setView("student");
   }
   function deleteTest(seriesId, testId) {
+    if (!adminPin.trim()) { setNotice("Enter the Admin PIN to manage tests."); return; }
     if (!window.confirm("Delete this test?")) return;
     updateSeries(seriesId, s => ({ ...s, tests: s.tests.filter(t => t.id !== testId) }));
   }
   function publishTest(seriesId, testId) {
+    if (!adminPin.trim()) { setNotice("Enter the Admin PIN to publish tests."); return; }
     updateSeries(seriesId, s => ({ ...s, tests: s.tests.map(t => t.id === testId ? { ...t, status: "published" } : t) }));
   }
 
@@ -134,6 +165,7 @@ export default function TestSeries() {
         </div>
       </header>
 
+      <div style={{ ...card, padding: "10px 14px", marginBottom: 14, fontSize: 12 }}>☁ {cloudStatus} · Students do not need a Google login</div>
       {notice && <div style={{ ...card, padding: "11px 15px", marginBottom: 15, color: "#176b45", background: "#edfaf3", borderColor: "#c8eed9", fontSize: 13 }}>{notice}<button onClick={() => setNotice("")} style={{ float: "right", border: 0, background: "transparent", cursor: "pointer" }}>✕</button></div>}
 
       {activeTest && !result && <section style={{ ...card, maxWidth: 900, margin: "0 auto" }}>
@@ -162,7 +194,7 @@ export default function TestSeries() {
       {!activeTest && !result && view === "student" && <>
         <div className="ts-grid" style={{ marginBottom: 22 }}>{[["Available Tests",publishedTests.length,"📝"],["Total Questions",publishedTests.reduce((n,t)=>n+t.questions.length,0),"📚"],["My Attempts",history.length,"📊"]].map(([k,v,ic]) => <div key={k} style={card}><div style={{ fontSize: 22 }}>{ic}</div><div style={{ fontSize: 27, fontWeight: 900, marginTop: 8 }}>{v}</div><div style={{ color: "#8491a5", fontSize: 12 }}>{k}</div></div>)}</div>
         <h2 style={{ fontSize: 20, margin: "22px 0 14px" }}>Explore Test Series</h2>
-        <div className="ts-grid">{series.map(s => <div key={s.id} style={card}><span style={{ display: "inline-block", background: "#edf3ff", color: "#315ceb", padding: "5px 9px", borderRadius: 20, fontSize: 10, fontWeight: 900 }}>{s.exam}</span><h3 style={{ fontSize: 18, margin: "13px 0 7px" }}>{s.title}</h3><p style={{ color: "#8491a5", fontSize: 12, lineHeight: 1.6, minHeight: 38 }}>{s.description}</p><div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid #edf0f5", paddingTop: 12, fontSize: 12 }}><b>{(s.tests || []).filter(t=>t.status==="published").length} Published Tests</b><span>{(s.tests || []).reduce((n,t)=>n+(t.questions||[]).length,0)} Questions</span></div></div>)}</div>
+        <div className="ts-grid">{series.map(s => <div key={s.id} style={card}><span style={{ display: "inline-block", background: "#edf3ff", color: "#315ceb", padding: "5px 9px", borderRadius: 20, fontSize: 10, fontWeight: 900 }}>{s.exam}</span><h3 style={{ fontSize: 18, margin: "13px 0 7px" }}>{s.title}</h3><p style={{ color: "#8491a5", fontSize: 12, lineHeight: 1.6, minHeight: 38 }}>{s.description}</p><div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid #edf0f5", paddingTop: 12, fontSize: 12 }}><b>{(s.tests || []).filter(t=>t.status==="published").length} Published Tests</b><span>{(s.tests || []).reduce((n,t)=>n+(t.questions||[]).length,0)} Questions</span></div>{s.chapters?.length > 0 && <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 6 }}>{s.chapters.map(ch=><span key={ch} style={{ background: "#f1f5fb", color: "#53627a", padding: "5px 8px", borderRadius: 7, fontSize: 10 }}>{ch}</span>)}</div>}</div>)}</div>
         <h2 style={{ fontSize: 20, margin: "28px 0 14px" }}>Available Tests</h2>
         {publishedTests.length === 0 ? <div style={{ ...card, textAlign: "center", padding: 35 }}><div style={{ fontSize: 35 }}>📝</div><h3>No tests published yet</h3><p style={{ color: "#8491a5", fontSize: 13 }}>Your teacher's published tests will appear here.</p></div> : <div style={{ display: "grid", gap: 12 }}>{publishedTests.map(t => <div key={t.id} style={{ ...card, display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}><div><div style={{ color: "#315ceb", fontSize: 10, fontWeight: 900 }}>{t.exam} · {t.seriesTitle}</div><h3 style={{ margin: "5px 0", fontSize: 16 }}>{t.title}</h3><div style={{ color: "#8491a5", fontSize: 12 }}>{t.chapter || "Full Test"} · {t.questions.length} Questions · {t.duration} min · {t.marks} mark(s) each</div></div><button style={btn()} onClick={() => startTest(t)}>Start Test →</button></div>)}</div>}
         <h2 style={{ fontSize: 20, margin: "28px 0 14px" }}>Recent Attempts</h2>
@@ -170,6 +202,7 @@ export default function TestSeries() {
       </>}
 
       {!activeTest && !result && view === "admin" && <>
+        <section style={{ ...card, marginBottom: 16 }}><label style={label}>Admin PIN (required for cloud changes)</label><input style={field} type="password" value={adminPin} onChange={e=>setAdminPin(e.target.value)} placeholder="Enter the PIN configured in Vercel" autoComplete="current-password" /><p style={{ color: "#8491a5", fontSize: 11, marginBottom: 0 }}>Only the academy admin needs this PIN. Students can view published tests without signing in.</p></section>
         <div className="ts-grid" style={{ marginBottom: 20 }}>{[["Series",series.length],["Tests Created",allTests.length],["Questions Added",totalQuestions]].map(([k,v])=><div key={k} style={card}><div style={{ color: "#8491a5", fontSize: 12 }}>{k}</div><div style={{ fontSize: 28, fontWeight: 900, marginTop: 5 }}>{v}</div></div>)}</div>
         <div className="ts-two" style={{ alignItems: "start" }}>
           <section style={card}><h2 style={{ marginTop: 0, fontSize: 19 }}>Create Test Series</h2><form onSubmit={addSeries} style={{ display: "grid", gap: 12 }}><div><label style={label}>Series Name</label><input style={field} value={seriesForm.title} onChange={e=>setSeriesForm(p=>({...p,title:e.target.value}))} placeholder="e.g. EAPCET Grand Test Series" required /></div><div><label style={label}>Exam</label><select style={field} value={seriesForm.exam} onChange={e=>setSeriesForm(p=>({...p,exam:e.target.value}))}>{["AP EAPCET","TG EAPCET","JEE Main","TG IPE","AP IPE","Foundation"].map(x=><option key={x}>{x}</option>)}</select></div><div><label style={label}>Description</label><textarea style={{...field,minHeight:75}} value={seriesForm.description} onChange={e=>setSeriesForm(p=>({...p,description:e.target.value}))} placeholder="Short description" /></div><button style={btn()}>+ Create Series</button></form></section>
