@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Plus, CheckCircle2, Circle, Trash2, Download, ClipboardList, FileText, Video, MessageCircle, CalendarDays, Search, X } from "lucide-react";
 
 const STORAGE_KEY = "psma_my_work_tasks_v1";
@@ -21,10 +21,53 @@ export default function MyWork() {
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [adminPin, setAdminPin] = useState("");
+  const [cloudConnected, setCloudConnected] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState("Enter your existing Admin PIN to connect cloud sync.");
+  const cloudQueue = useRef(Promise.resolve());
 
   const persist = (next) => {
     setTasks(next);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    if (cloudConnected && adminPin.trim()) {
+      cloudQueue.current = cloudQueue.current
+        .catch(() => {})
+        .then(async () => {
+          const response = await fetch("/api/my-work", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+            body: JSON.stringify({ tasks: next })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Cloud save failed.");
+          setCloudStatus("All changes saved to Supabase.");
+        })
+        .catch(error => setCloudStatus("Cloud save failed: " + error.message));
+    }
+  };
+
+  const connectCloud = async () => {
+    if (!adminPin.trim()) {
+      setCloudStatus("Please enter the Admin PIN.");
+      return;
+    }
+    setCloudStatus("Connecting to Supabase...");
+    try {
+      const response = await fetch("/api/my-work", {
+        headers: { "x-admin-pin": adminPin },
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not connect.");
+      const cloudTasks = Array.isArray(data.tasks) ? data.tasks : [];
+      setTasks(cloudTasks);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudTasks));
+      setCloudConnected(true);
+      setCloudStatus("Connected. Your tasks are synced across devices.");
+    } catch (error) {
+      setCloudConnected(false);
+      setCloudStatus(error.message || "Supabase connection failed.");
+    }
   };
   const addTask = (e) => {
     e.preventDefault();
@@ -60,6 +103,13 @@ export default function MyWork() {
         <button onClick={()=>setShowForm(!showForm)} style={btn}>{showForm?<X size={15}/>:<Plus size={15}/>} {showForm?"Close":"Add Task"}</button>
       </div>
     </div>
+    <div style={{...card,marginBottom:16,display:"flex",gap:10,alignItems:"end",flexWrap:"wrap"}}>
+      <label style={{...label,flex:"1 1 220px"}}>Supabase Cloud Sync · Existing Admin PIN
+        <input type="password" value={adminPin} onChange={e=>{setAdminPin(e.target.value);setCloudConnected(false);}} placeholder="Enter the same PIN used in Test Series" autoComplete="current-password" style={field}/>
+      </label>
+      <button type="button" onClick={connectCloud} style={{...btn,background:"#0f766e"}}>Connect / Load Tasks</button>
+      <div style={{width:"100%",fontSize:11,color:cloudConnected?"#16864f":"#8491a5"}}>{cloudStatus}</div>
+    </div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:12,marginBottom:16}}>
       {[["Total Tasks",total,"#315ceb"],["Pending",pending,"#d18b12"],["Completed",completed,"#15945a"],["Due Today",todayTasks,"#8652ce"]].map(([name,value,color])=><div key={name} style={card}><div style={{fontSize:11,color:"#8290a5"}}>{name}</div><div style={{fontSize:25,fontWeight:850,color,marginTop:7}}>{value}</div></div>)}
     </div>
@@ -87,6 +137,6 @@ export default function MyWork() {
       </div>})}
       {visible.length===0&&<div style={{...card,textAlign:"center",padding:35}}><ClipboardList size={28} color="#a0aec0"/><p style={{fontSize:13,fontWeight:750,margin:"10px 0 5px"}}>{tasks.length?"No matching tasks":"Your work tracker is ready"}</p><p style={{fontSize:11,color:"#8a96a8",margin:0}}>{tasks.length?"Try another filter or add a new task.":"Add your first DPP, test, doubt-solving or video-solution task."}</p></div>}
     </div>
-    <p style={{fontSize:10,color:"#9aa5b5",marginTop:14,lineHeight:1.6}}>Note: Tasks are currently saved in this browser on this device. Cross-device cloud sync can be connected separately.</p>
+    <p style={{fontSize:10,color:"#9aa5b5",marginTop:14,lineHeight:1.6}}>Tasks are cached on this device and, after Admin PIN connection, saved to your private Supabase table. Connect with the same PIN on another device to load the same tasks.</p>
   </div>;
 }
