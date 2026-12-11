@@ -23,8 +23,10 @@ export default {
     try {
       if (request.method === "GET") {
         const rows = await db(TABLE + "?id=eq.1&select=payload&limit=1", env("SUPABASE_ANON_KEY"));
-        const series = Array.isArray(rows) && Array.isArray(rows[0]?.payload?.series) ? rows[0].payload.series : [];
-        return json({ success: true, configured: true, series });
+        const allSeries = Array.isArray(rows) && Array.isArray(rows[0]?.payload?.series) ? rows[0].payload.series : [];
+        const isAdmin = (request.headers.get("x-admin-pin") || "") === env("TEST_SERIES_ADMIN_PIN");
+        const series = isAdmin ? allSeries : allSeries.map(item => ({ ...item, tests: (item.tests || []).filter(test => test.status === "published") }));
+        return json({ success: true, configured: true, isAdmin, series });
       }
       if (request.method === "POST") {
         if ((request.headers.get("x-admin-pin") || "") !== env("TEST_SERIES_ADMIN_PIN")) return json({ success: false, error: "Admin PIN is incorrect." }, 401);
