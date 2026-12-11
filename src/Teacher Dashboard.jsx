@@ -14,9 +14,11 @@ import PlannerBooks from "./PlannerBooks.jsx";
 import TestSeries from "./TestSeries.jsx";
 import QuestionBank from "./QuestionBank.jsx";
 import CloudStorage from "./CloudStorage.jsx";
+import MyWork from "./MyWork.jsx";
 
 const menu = [
   { name: "Dashboard", icon: LayoutDashboard },
+  { name: "My Work", icon: ClipboardList },
   { name: "My Courses", icon: BookOpen },
   { name: "DPP Curation", icon: FileText },
   { name: "Test Curation", icon: ClipboardList },
@@ -192,6 +194,7 @@ export default function TeacherDashboard() {
 
   const pageTitle = {
     Dashboard: "Teacher Dashboard",
+    "My Work": "My Work Tracker",
     "DPP Curation": "DPP Curation Studio",
     "Test Curation": "Test Curation Studio",
     "My Courses": "My Courses",
@@ -998,6 +1001,8 @@ export default function TeacherDashboard() {
               </div>
             </div>
           </>
+        ) : active === "My Work" ? (
+          <div style={{ marginTop: 24 }}><MyWork /></div>
         ) : active === "DPP Curation" ? (
           <div style={{ marginTop: 24 }}>
             <Curation key="dpp-curation" mode="DPP" />
