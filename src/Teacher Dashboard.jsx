@@ -10,6 +10,7 @@ import {
 
 import Curation from "./Curation.jsx";
 import LiveClasses from "./LiveClasses.jsx";
+import AIClasses from "./AIClasses.jsx";
 import PlannerBooks from "./PlannerBooks.jsx";
 import TestSeries from "./TestSeries.jsx";
 import QuestionBank from "./QuestionBank.jsx";
@@ -25,6 +26,7 @@ const menu = [
   { name: "Question Bank", icon: Library },
   { name: "Cloud Storage", icon: Cloud },
   { name: "Live Classes", icon: Video },
+  { name: "AI Classes", icon: Sparkles },
   { name: "Students", icon: Users },
   { name: "Schedule", icon: CalendarDays },
   { name: "Performance", icon: BarChart3 },
@@ -201,6 +203,7 @@ export default function TeacherDashboard() {
     "Question Bank": "Question Bank",
     "Cloud Storage": "My Cloud Storage",
     "Live Classes": "AI Video Classroom",
+    "AI Classes": "AI Maths Classroom",
     Students: "Students",
     Schedule: "Class Schedule",
     Performance: "Performance Analytics",
@@ -1019,6 +1022,8 @@ export default function TeacherDashboard() {
           <div style={{ marginTop: 24 }}><PlannerBooks /></div>
         ) : active === "Test Series" ? (
           <div style={{ marginTop: 24 }}><TestSeries /></div>
+        ) : active === "AI Classes" ? (
+          <div style={{ marginTop: 24 }}><AIClasses /></div>
         ) : active === "Live Classes" ? (
           <div style={{ marginTop: 24 }}>
             <LiveClasses />
