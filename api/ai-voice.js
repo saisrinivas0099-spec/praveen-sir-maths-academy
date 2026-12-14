@@ -27,10 +27,11 @@ export default async function handler(req, res) {
     const selectedLanguage = language.toLowerCase();
 
     const voiceId =
-      selectedLanguage.includes("telugu") ||
-      selectedLanguage.includes("te")
+      selectedLanguage.includes("telugu") || selectedLanguage === "te"
         ? process.env.ELEVENLABS_TELUGU_VOICE_ID
-        : process.env.ELEVENLABS_ENGLISH_VOICE_ID;
+        : selectedLanguage.includes("hindi") || selectedLanguage === "hi"
+          ? process.env.ELEVENLABS_HINDI_VOICE_ID
+          : process.env.ELEVENLABS_ENGLISH_VOICE_ID;
 
     if (!apiKey || !voiceId) {
       return res.status(500).json({
