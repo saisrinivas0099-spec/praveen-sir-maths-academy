@@ -95,8 +95,14 @@ export default function AIClasses() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ exam, className, chapter, topic, subtopic, duration, language })
       });
-      const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error || "Lesson generation failed.");
+      const raw = await response.text();
+      let data;
+      try { data = JSON.parse(raw); }
+      catch {
+        const preview = raw.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 240);
+        throw new Error(`AI server returned a non-JSON response (HTTP ${response.status}). ${preview || "Check Vercel Function Logs for /api/ai-class."}`);
+      }
+      if (!response.ok || !data.success) throw new Error(data.error || `Lesson generation failed (HTTP ${response.status}).`);
       setLesson({ title: data.title, description: data.description, scenes: data.scenes, exam, className, chapter, topic, subtopic, language, createdAt: new Date().toISOString() });
       setProvider(data.provider || "AI");
       notify("Lesson సిద్ధమైంది. ఇప్పుడు selected languageలో teacher voice generate చేయండి.", "success");
@@ -124,7 +130,11 @@ export default function AIClasses() {
         });
         if (!response.ok) {
           let reason = "ElevenLabs voice generation failed.";
-          try { const data = await response.json(); reason = data.message || data.error || reason; } catch {}
+          try {
+            const raw = await response.text();
+            try { const data = JSON.parse(raw); reason = data.message || data.error || reason; }
+            catch { reason = raw.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 220) || reason; }
+          } catch {}
           throw new Error(reason);
         }
         const blob = await response.blob();
