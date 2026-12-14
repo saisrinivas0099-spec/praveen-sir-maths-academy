@@ -141,7 +141,8 @@ export default async function handler(req, res) {
     const subtopic = clean(input.subtopic);
     const duration = Math.max(5, Math.min(45, Number(input.duration) || 15));
     if (!topic) return send(res, 400, { success: false, error: "Please enter a lesson topic." });
-    const language = clean(input.language) || "Telugu + English";\n    const prompt = makePrompt({ topic, chapter, exam, className, subtopic, duration, language });
+    const language = clean(input.language) || "Telugu + English";
+    const prompt = makePrompt({ topic, chapter, exam, className, subtopic, duration, language });
     const geminiKey = clean(process.env.GEMINI_API_KEY);
     const groqKey = clean(process.env.GROQ_API_KEY);
     let lesson = null;
