@@ -133,8 +133,15 @@ export default function AIClasses() {
           let reason = "ElevenLabs voice generation failed.";
           try {
             const raw = await response.text();
-            try { const data = JSON.parse(raw); reason = data.message || data.error || reason; }
-            catch { reason = raw.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 220) || reason; }
+            try {
+              const data = JSON.parse(raw);
+              const detail = typeof data.error === "string"
+                ? data.error
+                : data.error?.message || data.detail || "";
+              reason = [data.message, detail].filter(Boolean).join(": ") || reason;
+            } catch {
+              reason = raw.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 300) || reason;
+            }
           } catch {}
           throw new Error(reason);
         }
