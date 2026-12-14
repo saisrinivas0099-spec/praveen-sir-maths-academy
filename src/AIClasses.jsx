@@ -203,7 +203,8 @@ export default function AIClasses() {
     setClassName(item.className || "Intermediate 2nd Year");
     setChapter(item.chapter || "");
     setTopic(item.topic || "");
-    setSubtopic(item.subtopic || "");\n    setLanguage(item.language || "Telugu + English");
+    setSubtopic(item.subtopic || "");
+    setLanguage(item.language || "Telugu + English");
     setVoiceUrls([]);
     setSceneIndex(0);
     setVisibleLines(0);
@@ -261,7 +262,8 @@ export default function AIClasses() {
             <span className="ai-note">{lesson ? provider + " lesson" : "Waiting for lesson"}</span>
           </div>
           <div className="ai-board">
-            <div className="ai-board-brand">PRAVEEN SIR MATHS ACADEMY</div>\n            {voiceUrls.length > 0 && <div style={{marginTop:10}} className="ai-live-badge"><span className="ai-live-dot"/> ANIMATED CLASS • {language.toUpperCase()}</div>}
+            <div className="ai-board-brand">PRAVEEN SIR MATHS ACADEMY</div>
+            {voiceUrls.length > 0 && <div style={{marginTop:10}} className="ai-live-badge"><span className="ai-live-dot"/> ANIMATED CLASS • {language.toUpperCase()}</div>}
             <h2>{scene?.heading || "Your Mathematics Lesson"}</h2>
             {scene ? scene.boardText.slice(0, visibleLines).map((line, index) => <div className="ai-board-line revealed" key={sceneIndex+"-"+index}>{line}</div>) : <p className="ai-note" style={{color:"#d1e7e8"}}>Generate a lesson to see the teacher's board writing here.</p>}
             <div className="ai-board-foot"><span>STEP-BY-STEP TEACHING</span><span>{scene ? `SCENE ${sceneIndex+1} / ${scenes.length}` : "READY"}</span></div>
