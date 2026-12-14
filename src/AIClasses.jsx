@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import AIStudioExport from "./AIStudioExport.jsx";
 
 const STORE_KEY = "psma_ai_teacher_lessons_v1";
 const css = `
@@ -286,6 +287,7 @@ export default function AIClasses() {
             </div>
             <audio ref={audioRef} controls onTimeUpdate={onAudioTime} onEnded={onAudioEnded} style={{width:"100%",marginTop:12}} />
             <p className="ai-note">{voiceUrls.length ? "Natural voice is ready. Board lines reveal progressively while the narration plays." : "Generate voice to activate synchronized narration and animated board playback."}</p>
+            <AIStudioExport lesson={lesson} voiceUrls={voiceUrls} onMessage={notify} />
           </>}
         </section>
       </div>
