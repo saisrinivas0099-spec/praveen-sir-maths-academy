@@ -40,6 +40,21 @@ export default async function handler(req, res) {
       });
     }
 
+    const isTelugu = selectedLanguage.includes("telugu") || selectedLanguage === "te";
+    const isHindi = selectedLanguage.includes("hindi") || selectedLanguage === "hi";
+    const modelId = process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
+    const voiceSettings = {
+      // Lower stability gives a more expressive, less monotonous classroom delivery.
+      stability: isTelugu ? 0.40 : 0.45,
+      similarity_boost: 0.76,
+      // Style and speed are supported by multilingual v2 / v3, not v4.
+      ...(modelId === "eleven_v4" ? {} : {
+        style: isTelugu ? 0.32 : 0.25,
+        speed: isTelugu ? 0.93 : 0.97
+      }),
+      use_speaker_boost: true
+    };
+
     const response = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
       {
@@ -51,15 +66,8 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           text: text.slice(0, 10000),
-          model_id:
-            process.env.ELEVENLABS_MODEL_ID ||
-            "eleven_multilingual_v2",
-          voice_settings: {
-            stability: 0.55,
-            similarity_boost: 0.80,
-            style: 0.25,
-            use_speaker_boost: true
-          }
+          model_id: modelId,
+          voice_settings: voiceSettings
         })
       }
     );
