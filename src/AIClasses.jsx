@@ -21,7 +21,7 @@ const css = `
 .ai-board{background:#073f43;color:#fff;border-radius:14px;padding:20px;min-height:340px;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:30px 30px}
 .ai-board-brand{font-size:10px;font-weight:900;letter-spacing:1.6px;color:#f9df62}.ai-board h2{font-size:22px;margin:17px 0 20px;color:#fff}
 .ai-board-line{font-size:clamp(15px,2vw,21px);line-height:1.8;padding:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.ai-board-line.revealed{animation:aiIn .28s ease both}@keyframes aiIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.ai-board-line.revealed{animation:aiWrite .75s cubic-bezier(.2,.7,.2,1) both;transform-origin:left center;text-shadow:0 0 12px #ffffff22}@keyframes aiWrite{from{opacity:0;clip-path:inset(0 100% 0 0);transform:translateX(8px)}to{opacity:1;clip-path:inset(0 0 0 0);transform:translateX(0)}}\n.ai-board{position:relative;overflow:hidden}.ai-board:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#ffffff0c 50%,transparent 65%);transform:translateX(-100%);animation:aiSweep 8s ease-in-out infinite}@keyframes aiSweep{0%,65%{transform:translateX(-100%)}100%{transform:translateX(100%)}}\n.ai-live-badge{display:inline-flex;align-items:center;gap:6px;background:#dcfce7;color:#166534;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800}.ai-live-dot{width:7px;height:7px;background:#16a34a;border-radius:50%;animation:aiPulse 1.3s infinite}@keyframes aiPulse{50%{opacity:.25;transform:scale(.7)}}
 .ai-board-foot{display:flex;justify-content:space-between;gap:8px;color:#f9df62;font-size:10px;margin-top:24px}
 .ai-progress{height:6px;background:#e8edf5;border-radius:10px;overflow:hidden;margin:12px 0}.ai-progress span{height:100%;display:block;background:#315ceb;transition:width .2s}
 .ai-scene-list{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
@@ -47,7 +47,7 @@ export default function AIClasses() {
   const [chapter, setChapter] = useState("");
   const [topic, setTopic] = useState("");
   const [subtopic, setSubtopic] = useState("");
-  const [duration, setDuration] = useState("15");
+  const [duration, setDuration] = useState("15");\n  const [language, setLanguage] = useState("Telugu + English");
   const [lesson, setLesson] = useState(null);
   const [provider, setProvider] = useState("");
   const [voiceUrls, setVoiceUrls] = useState([]);
@@ -91,13 +91,13 @@ export default function AIClasses() {
       const response = await fetch("/api/ai-class", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ exam, className, chapter, topic, subtopic, duration })
+        body: JSON.stringify({ exam, className, chapter, topic, subtopic, duration, language })
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Lesson generation failed.");
-      setLesson({ title: data.title, description: data.description, scenes: data.scenes, exam, className, chapter, topic, subtopic, createdAt: new Date().toISOString() });
+      setLesson({ title: data.title, description: data.description, scenes: data.scenes, exam, className, chapter, topic, subtopic, language, createdAt: new Date().toISOString() });
       setProvider(data.provider || "AI");
-      notify("Lesson సిద్ధమైంది. ఇప్పుడు ప్రతి sceneకి natural Telugu voice generate చేయండి.", "success");
+      notify("Lesson సిద్ధమైంది. ఇప్పుడు selected languageలో teacher voice generate చేయండి.", "success");
     } catch (error) {
       notify(error.message || "AI lesson generation failed.", "error");
     } finally {
@@ -114,11 +114,11 @@ export default function AIClasses() {
     const newUrls = [];
     try {
       for (let i = 0; i < scenes.length; i += 1) {
-        notify(`Natural Telugu teacher voice తయారవుతోంది... Scene ${i + 1} / ${scenes.length}`, "info");
+        notify(`Natural ${language} teacher voice తయారవుతోంది... Scene ${i + 1} / ${scenes.length}`, "info");
         const response = await fetch("/api/ai-voice", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: scenes[i].narration, language: "Telugu" })
+          body: JSON.stringify({ text: scenes[i].narration, language })
         });
         if (!response.ok) {
           let reason = "ElevenLabs voice generation failed.";
@@ -136,7 +136,7 @@ export default function AIClasses() {
       });
       setSceneIndex(0);
       setVisibleLines(0);
-      notify("అన్ని scenesకి Telugu teacher voice సిద్ధమైంది. Play Full Class నొక్కండి.", "success");
+      notify(`అన్ని scenesకి ${language} teacher voice సిద్ధమైంది. Play Full Class నొక్కండి.`, "success");
     } catch (error) {
       newUrls.forEach(url => URL.revokeObjectURL(url));
       notify(error.message || "Voice generation failed. Check ElevenLabs settings.", "error");
@@ -190,7 +190,7 @@ export default function AIClasses() {
     setClassName(item.className || "Intermediate 2nd Year");
     setChapter(item.chapter || "");
     setTopic(item.topic || "");
-    setSubtopic(item.subtopic || "");
+    setSubtopic(item.subtopic || "");\n    setLanguage(item.language || "Telugu + English");
     setVoiceUrls([]);
     setSceneIndex(0);
     setVisibleLines(0);
@@ -223,7 +223,7 @@ export default function AIClasses() {
       <style>{css}</style>
       <section className="ai-hero">
         <h2>✦ AI Maths Classroom</h2>
-        <p>Natural Telugu + English teacher narration, step-by-step digital board writing, worked examples and classroom-style explanation. Voice and board are synchronized scene by scene.</p>
+        <p>Select Telugu, English or Hindi teaching. Animated digital-board writing, scene transitions, worked examples and natural teacher narration synchronized scene by scene.</p>
       </section>
 
       <div className="ai-grid">
@@ -231,14 +231,14 @@ export default function AIClasses() {
           <h3>Build a New Class</h3>
           <div className="ai-field"><label>Exam</label><select value={exam} onChange={e => setExam(e.target.value)}><option>TG EAPCET</option><option>AP EAPCET</option><option>JEE Main</option><option>JEE Advanced</option><option>TG IPE</option><option>AP IPE</option><option>General Mathematics</option></select></div>
           <div className="ai-field"><label>Class / Batch</label><select value={className} onChange={e => setClassName(e.target.value)}><option>Intermediate 1st Year</option><option>Intermediate 2nd Year</option><option>Class 9</option><option>Class 10</option><option>JEE Foundation</option><option>JEE Main</option><option>JEE Advanced</option></select></div>
-          <div className="ai-field"><label>Chapter</label><input value={chapter} onChange={e => setChapter(e.target.value)} placeholder="e.g. Applications of Derivatives"/></div>
+          <div className="ai-field"><label>Teaching Language</label><select value={language} onChange={e => setLanguage(e.target.value)}><option>Telugu + English</option><option>Telugu</option><option>English</option><option>Hindi + English</option><option>Hindi</option></select></div>\n          <div className="ai-field"><label>Chapter</label><input value={chapter} onChange={e => setChapter(e.target.value)} placeholder="e.g. Applications of Derivatives"/></div>
           <div className="ai-field"><label>Topic</label><input value={topic} onChange={e => setTopic(e.target.value)} placeholder="e.g. Increasing and Decreasing Functions"/></div>
           <div className="ai-field"><label>Subtopic (optional)</label><input value={subtopic} onChange={e => setSubtopic(e.target.value)} placeholder="e.g. First derivative test"/></div>
           <div className="ai-field"><label>Target Duration</label><select value={duration} onChange={e => setDuration(e.target.value)}><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option></select></div>
           <button className="ai-btn" style={{width:"100%"}} onClick={generateLesson} disabled={generating}>{generating ? "Preparing your lesson..." : "✦ Generate Teacher-style Lesson"}</button>
           <p className="ai-note" style={{marginTop:10}}>AI lesson uses your configured Gemini key, with Groq fallback when available. Keep provider keys only in Vercel Environment Variables.</p>
           {message && <div className={"ai-status " + (messageType === "error" ? "error" : messageType === "success" ? "success" : "")}>{message}</div>}
-          {lesson && <div className="ai-actions"><button className="ai-btn alt" onClick={generateVoices} disabled={voiceLoading}>{voiceLoading ? `Generating Voice ${voiceProgress}%` : "🔊 Generate Natural Telugu Voice"}</button><button className="ai-btn alt" onClick={saveLesson}>Save Lesson</button><button className="ai-btn alt" onClick={downloadScript}>Download Script</button></div>}
+          {lesson && <div className="ai-actions"><button className="ai-btn alt" onClick={generateVoices} disabled={voiceLoading}>{voiceLoading ? `Generating Voice ${voiceProgress}%` : "🔊 Generate Natural Teacher Voice"}</button><button className="ai-btn alt" onClick={saveLesson}>Save Lesson</button><button className="ai-btn alt" onClick={downloadScript}>Download Script</button></div>}
           {voiceLoading && <div className="ai-progress"><span style={{width:voiceProgress+"%"}}/></div>}
         </section>
 
@@ -248,7 +248,7 @@ export default function AIClasses() {
             <span className="ai-note">{lesson ? provider + " lesson" : "Waiting for lesson"}</span>
           </div>
           <div className="ai-board">
-            <div className="ai-board-brand">PRAVEEN SIR MATHS ACADEMY</div>
+            <div className="ai-board-brand">PRAVEEN SIR MATHS ACADEMY</div>\n            {voiceUrls.length > 0 && <div style={{marginTop:10}} className="ai-live-badge"><span className="ai-live-dot"/> ANIMATED CLASS • {language.toUpperCase()}</div>}
             <h2>{scene?.heading || "Your Mathematics Lesson"}</h2>
             {scene ? scene.boardText.slice(0, visibleLines).map((line, index) => <div className="ai-board-line revealed" key={sceneIndex+"-"+index}>{line}</div>) : <p className="ai-note" style={{color:"#d1e7e8"}}>Generate a lesson to see the teacher's board writing here.</p>}
             <div className="ai-board-foot"><span>STEP-BY-STEP TEACHING</span><span>{scene ? `SCENE ${sceneIndex+1} / ${scenes.length}` : "READY"}</span></div>
@@ -262,7 +262,7 @@ export default function AIClasses() {
               <button className="ai-btn alt" disabled={sceneIndex>=scenes.length-1} onClick={()=>{setSceneIndex(v=>v+1);setVisibleLines(0);}}>Next →</button>
             </div>
             <audio ref={audioRef} controls onTimeUpdate={onAudioTime} onEnded={onAudioEnded} style={{width:"100%",marginTop:12}} />
-            <p className="ai-note">{voiceUrls.length ? "Natural voice is ready. Board lines reveal progressively while the narration plays." : "Generate Telugu voice to activate synchronized narration and board playback."}</p>
+            <p className="ai-note">{voiceUrls.length ? "Natural voice is ready. Board lines reveal progressively while the narration plays." : "Generate voice to activate synchronized narration and animated board playback."}</p>
           </>}
         </section>
       </div>
