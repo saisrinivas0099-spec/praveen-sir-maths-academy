@@ -49,7 +49,8 @@ export default function AIClasses() {
   const [chapter, setChapter] = useState("");
   const [topic, setTopic] = useState("");
   const [subtopic, setSubtopic] = useState("");
-  const [duration, setDuration] = useState("15");\n  const [language, setLanguage] = useState("Telugu + English");
+  const [duration, setDuration] = useState("15");
+  const [language, setLanguage] = useState("Telugu + English");
   const [lesson, setLesson] = useState(null);
   const [provider, setProvider] = useState("");
   const [voiceUrls, setVoiceUrls] = useState([]);
