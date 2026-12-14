@@ -24,7 +24,7 @@ const clean = value => String(value ?? "").trim();
 
 function makePrompt(input) {
   return `
-You are a highly experienced Indian Mathematics faculty member teaching a real classroom. Create a natural, engaging Telugu + English lesson for Praveen Sir Maths Academy.
+You are a highly experienced Indian Mathematics faculty member teaching a real classroom. Create a natural, engaging lesson for Praveen Sir Maths Academy in the selected language.\nSelected teaching language: ${input.language}.\nLanguage rules: If Telugu + English, use conversational Telugu in Telugu script naturally mixed with English math terms. If English, teach entirely in clear spoken Indian English. If Hindi + English, use conversational Hindi in Devanagari naturally mixed with English math terms. If Hindi, use natural spoken Hindi in Devanagari. Keep mathematical notation universal.
 
 Exam: ${input.exam}
 Class / batch: ${input.className}
@@ -141,7 +141,7 @@ export default async function handler(req, res) {
     const subtopic = clean(input.subtopic);
     const duration = Math.max(5, Math.min(45, Number(input.duration) || 15));
     if (!topic) return send(res, 400, { success: false, error: "Please enter a lesson topic." });
-    const prompt = makePrompt({ topic, chapter, exam, className, subtopic, duration });
+    const language = clean(input.language) || "Telugu + English";\n    const prompt = makePrompt({ topic, chapter, exam, className, subtopic, duration, language });
     const geminiKey = clean(process.env.GEMINI_API_KEY);
     const groqKey = clean(process.env.GROQ_API_KEY);
     let lesson = null;
@@ -160,7 +160,7 @@ export default async function handler(req, res) {
     }
     if (!lesson) throw lastError || new Error("Add GEMINI_API_KEY or GROQ_API_KEY in Vercel Environment Variables.");
     const normalized = normalizeLesson(lesson, topic);
-    return send(res, 200, { success: true, provider, ...normalized });
+    return send(res, 200, { success: true, provider, language, ...normalized });
   } catch (error) {
     console.error("AI class generation error:", error);
     return send(res, error.status || 500, { success: false, error: error.message || "AI lesson generation failed." });
