@@ -1,3 +1,5 @@
+export const config = { maxDuration: 60 };
+
 const SCHEMA = {
   type: "OBJECT",
   properties: {
@@ -34,9 +36,9 @@ Subtopic: ${input.subtopic || "Choose foundational sub-concepts"}
 Target duration: ${input.duration} minutes
 
 NATURAL TEACHER VOICE:
-- Narration MUST be in conversational Telugu written in Telugu script, naturally mixed with standard English maths terms, symbols and terminology.
+- Narration MUST follow the selected teaching language and script defined above. For Telugu + English, use conversational Telugu mixed with standard English maths terms. For English, use clear spoken Indian English. For Hindi options, use natural Hindi in Devanagari mixed with English maths terms.
 - Sound like an experienced teacher speaking to students in a classroom, not reading an article or textbook.
-- Use natural phrases such as "సరే students", "ఇక్కడ ఒక విషయం గమనించండి", "ఇది ఎందుకు వచ్చిందో చూద్దాం", "ఒక్కసారి మీరు try చేయండి", "చాలా బాగా అర్థం చేసుకోండి".
+- Use natural classroom expressions in the selected language, with varied sentence length, pauses and emphasis.
 - Vary sentence length, add natural pauses using punctuation and occasional [pause] cues, and emphasize important ideas with conversational wording.
 - Avoid robotic repetition, generic filler, overly formal Telugu, and Roman Telugu.
 - Begin with a warm introduction and a motivating real-world / prior-concept connection.
@@ -66,7 +68,7 @@ async function callGemini(key, model, prompt) {
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: { responseMimeType: "application/json", responseJsonSchema: SCHEMA, temperature: 0.45, maxOutputTokens: 10000 }
     }),
-    signal: AbortSignal.timeout(110000)
+    signal: AbortSignal.timeout(50000)
   });
   const raw = await response.text();
   let data;
