@@ -38,9 +38,13 @@ Target duration: ${input.duration} minutes
 NATURAL TEACHER VOICE:
 - Narration MUST follow the selected teaching language and script defined above. For Telugu + English, use conversational Telugu mixed with standard English maths terms. For English, use clear spoken Indian English. For Hindi options, use natural Hindi in Devanagari mixed with English maths terms.
 - Sound like an experienced teacher speaking to students in a classroom, not reading an article or textbook.
-- Use natural classroom expressions in the selected language, with varied sentence length, pauses and emphasis.
-- Vary sentence length, add natural pauses using punctuation and occasional [pause] cues, and emphasize important ideas with conversational wording.
-- Avoid robotic repetition, generic filler, overly formal Telugu, and Roman Telugu.
+- For Telugu + English, speak in natural Telangana-style conversational Telugu, written in Telugu script, with familiar Mathematics terms in English where natural. Telugu-only must be fluent spoken Telugu, not textbook or highly Sanskritized Telugu.
+- TELUGU PRONUNCIATION IS CRITICAL: write every Telugu word in Telugu script; NEVER use Roman Telugu or English-letter spellings of Telugu words. Use short, complete spoken sentences that a Telugu TTS voice can pronounce cleanly.
+- Prefer natural classroom phrases such as “ఇప్పుడు ఒకసారి గమనించండి”, “ఇక్కడ మనం ఏం చేయాలి?” and “ఇది పరీక్షలో ముఖ్యమైనది” when they fit. Do not repeat phrases mechanically.
+- In narration, speak mathematical expressions in words (for example, say “x స్క్వేర్” rather than reading a raw symbolic string). Keep compact mathematical notation on the digital board only.
+- Sound like an experienced teacher speaking directly to students, not reading an article or textbook. Vary sentence length and rhythm.
+- Use commas, full stops and ellipses for natural pauses. NEVER include literal bracket cues such as [pause] in narration because the voice may read them aloud.
+- Avoid robotic repetition, generic filler, long compound sentences, overly formal Telugu, and Roman Telugu.
 - Begin with a warm introduction and a motivating real-world / prior-concept connection.
 - Teach from basics; explain WHY each formula or step works.
 - Include at least TWO fully worked mathematical examples where appropriate. Explain every calculation step in narration and show the same steps on the board.
